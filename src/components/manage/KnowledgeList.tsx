@@ -5,6 +5,8 @@ interface KnowledgeListProps {
   subjects: Subject[];
   selectedId: string | null;
   loading: boolean;
+  /** Drill count per note id, so a note that already has drills is obvious. */
+  drillCounts: Record<string, number>;
   onSelect: (item: KnowledgePoint) => void;
   onNew: () => void;
 }
@@ -23,6 +25,7 @@ export default function KnowledgeList({
   subjects,
   selectedId,
   loading,
+  drillCounts,
   onSelect,
   onNew,
 }: KnowledgeListProps) {
@@ -70,6 +73,11 @@ export default function KnowledgeList({
                 {item.tags.length > 0 ? item.tags.join(' · ') : '无标签'} ·{' '}
                 {formatDate(item.updatedAt)}
               </span>
+              {drillCounts[item.id] ? (
+                <span className="bc-manage__item-drills">
+                  {drillCounts[item.id]} 题
+                </span>
+              ) : null}
             </button>
           </li>
         ))}

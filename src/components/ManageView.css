@@ -198,15 +198,30 @@
 }
 
 .bc-manage__item {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 4px;
   width: 100%;
-  padding: 14px 12px;
+  padding: 14px 56px 14px 12px;
   border-left: 2px solid transparent;
   text-align: left;
   transition: background-color 0.18s var(--bc-ease),
     border-color 0.18s var(--bc-ease);
+}
+
+/* Drill count sits in the top-right corner of a row, like a filing tab. */
+.bc-manage__item-drills {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  padding: 1px 6px;
+  background-color: #ffffff;
+  border: 1px solid var(--bc-line);
+  border-radius: var(--bc-radius-sm);
+  color: var(--bc-text-muted);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
 }
 
 .bc-manage__item + .bc-manage__item {

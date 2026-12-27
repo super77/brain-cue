@@ -16,6 +16,7 @@ import {
 } from '../data/knowledgeRepository';
 import { listSubjects, seedStarterSubjects } from '../data/subjectRepository';
 import {
+  countExercisesByKnowledgePoint,
   createExercises,
   type NewExerciseInput,
 } from '../data/exerciseRepository';
@@ -51,6 +52,7 @@ export default function ManageView() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<KnowledgeDraft>(EMPTY_DRAFT);
   const [drillBusy, setDrillBusy] = useState(false);
+  const [drillCounts, setDrillCounts] = useState<Record<string, number>>({});
 
   const selected = useMemo(
     () => knowledgePoints.find((item) => item.id === selectedId) ?? null,
@@ -75,12 +77,14 @@ export default function ManageView() {
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
-      const [subjectRows, pointRows] = await Promise.all([
+      const [subjectRows, pointRows, countRows] = await Promise.all([
         listSubjects(),
         listKnowledgePoints(),
+        countExercisesByKnowledgePoint(),
       ]);
       setSubjects(subjectRows);
       setKnowledgePoints(pointRows);
+      setDrillCounts(countRows);
       setDraft((current) =>
         current.subjectId === '' && subjectRows.length > 0
           ? { ...current, subjectId: subjectRows[0].id }
@@ -232,6 +236,10 @@ export default function ManageView() {
     setDrillBusy(true);
     try {
       const saved = await createExercises(rows);
+      setDrillCounts((current) => ({
+        ...current,
+        [selected.id]: (current[selected.id] ?? 0) + saved.length,
+      }));
       setNotice({ tone: 'success', text: `已加入 ${saved.length} 道题。` });
     } finally {
       setDrillBusy(false);
@@ -305,6 +313,7 @@ export default function ManageView() {
                 subjects={subjects}
                 selectedId={selectedId}
                 loading={loading}
+                drillCounts={drillCounts}
                 onSelect={selectPoint}
                 onNew={startNew}
               />
