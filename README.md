@@ -43,48 +43,141 @@ src/
 ├── types/        # domain types (Subject, KnowledgePoint, Exercise, …)
 ├── App.tsx       # page composition only
 └── index.css     # design tokens, reset, shared layout helpers
+supabase/
+└── schema.sql    # tables, indexes, updated_at triggers, RLS policies
 ```
 
-## Getting started
+## Prerequisites
+
+- Node.js 20 or newer, npm 10 or newer
+- A Supabase project (the free tier is enough)
+- A GitHub repository named `brain-cue`
+
+---
+
+# Setup checklist
+
+Run these in order the first time. Steps 1–2 give you a working local build;
+steps 3–6 make the same build reachable on GitHub Pages.
+
+## Step 1 — Create the database
+
+1. In the [Supabase dashboard](https://supabase.com/dashboard), create a project
+   and keep the database password somewhere safe.
+2. Open **SQL Editor → New query**, paste the whole of
+   [`supabase/schema.sql`](supabase/schema.sql), and run it. That creates
+   `subjects`, `knowledge_points` and `exercises`, their indexes, the
+   `updated_at` triggers, and one RLS policy per table.
+3. Verify rather than trust: **Table Editor** should show RLS enabled for all
+   three tables, and **Authentication → Policies** should list three policies,
+   each `ALL` with `auth.uid() = user_id`.
+4. Copy two values from **Project Settings → API**: the project URL and the
+   `anon` (public) key. The `service_role` key is **never** used by this app.
+
+> Why the anon key is safe in a public bundle: it carries no privileges of its
+> own, and every table rejects rows whose `user_id` is not `auth.uid()`. If a
+> policy is ever dropped, that key becomes a data leak — this is the one setting
+> to re-check after any schema change.
+
+## Step 2 — Run it locally
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in your Supabase values
+```
+
+Create `.env.local` in the repository root (it is git-ignored):
+
+```
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+VITE_SUPABASE_ANON_KEY=<anon key>
+```
+
+```bash
 npm run dev
 ```
 
-Environment variables (Vite only exposes the `VITE_` prefix):
+Vite serves this project under `/brain-cue/` because `base` in `vite.config.ts`
+matches the repository name, so the local address is
+`http://localhost:5173/brain-cue/`.
 
-```
-VITE_SUPABASE_URL=
-VITE_SUPABASE_ANON_KEY=
+Only variables prefixed with `VITE_` reach the browser; `.env.example` lists the
+two required names and is the file to copy from.
+
+## Step 3 — Create the repository and push
+
+Create an empty repository named `brain-cue` on GitHub — no README, no
+`.gitignore` — so the first push is not rejected.
+
+```bash
+git remote add origin git@github.com:<account>/brain-cue.git
+git push -u origin main
 ```
 
-The anon key is safe in the bundle **only** because every table has Row Level
-Security enabled with `user_id = auth.uid()`. The service role key must never be
-shipped to the client.
+Work happens on short-lived branches (`feat/*`, `fix/*`, `docs/*`, `ci/*`) that
+merge into `main`; `main` is the only branch that deploys.
+
+## Step 4 — Add the build secrets
+
+**Settings → Secrets and variables → Actions → New repository secret**, twice:
+
+| Name | Value |
+| --- | --- |
+| `VITE_SUPABASE_URL` | the project URL from Step 1 |
+| `VITE_SUPABASE_ANON_KEY` | the anon key from Step 1 |
+
+`.github/workflows/deploy.yml` injects them at build time. They are not runtime
+secrets — anything Vite inlines is shipped in the JavaScript, which is exactly why
+the RLS check in Step 1 matters.
+
+## Step 5 — Point Pages at Actions
+
+**Settings → Pages → Build and deployment → Source: GitHub Actions.**
+
+Do not pick "Deploy from a branch": the site is built by the workflow, not
+committed as static files.
+
+## Step 6 — Verify the first deploy
+
+1. Push to `main`, or run the workflow manually from
+   **Actions → Deploy to GitHub Pages → Run workflow**.
+2. Both jobs, `build` then `deploy`, must end green.
+3. Open the URL printed on the `deploy` job (also listed under
+   **Settings → Pages**): `https://<account>.github.io/brain-cue/`.
+4. If the page loads but CSS or JavaScript 404s, `base` in `vite.config.ts` no
+   longer matches the repository name — fix it and push again.
+
+Renaming the repository means updating `base` in `vite.config.ts`, otherwise
+assets resolve against the wrong path.
+
+---
 
 ## Scripts
 
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Local dev server |
-| `npm run build` | Type check (`tsc`) then production build |
+| `npm run build` | Type check (`tsc`) then production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
 
-## Deployment
+## Data and security notes
 
-`.github/workflows/deploy.yml` runs on every push to `main`:
+- Every table stores `user_id` and is guarded by one `for all` policy using
+  `auth.uid() = user_id`; there is no shared or public data path.
+- Deletes cascade from `subjects` down to `exercises`; deleting a knowledge point
+  only clears the reference on its exercises.
+- The browser holds only the anon key. Anything needing elevated rights belongs in
+  a server-side function, never in `src/`.
+- Import/export will use plain JSON through the browser, so no server round-trip
+  is needed to move data between devices.
 
-1. install dependencies with `npm ci`
-2. type check and build, injecting `VITE_SUPABASE_*` from repository secrets
-3. upload `dist/` and publish it to GitHub Pages
+## Current status
 
-Repository settings needed once: **Settings → Pages → Source: GitHub Actions**,
-plus the two `VITE_SUPABASE_*` values under **Settings → Secrets and variables**.
-
-`vite.config.ts` sets `base: '/brain-cue/'` because Pages serves project sites
-under the repository name; change it if the repository is renamed.
+- Landing page complete: hero, subject grid, knowledge base, review queue,
+  statistics band, closing action, footer — all fed by
+  `src/data/demoContent.ts`.
+- Supabase client and schema exist; wiring the UI to live tables is the next step,
+  followed by JSON import/export and the spaced-repetition interval logic.
+- No test suite yet; the type check inside `npm run build` is the only gate.
 
 ## Branch strategy
 
