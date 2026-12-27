@@ -46,6 +46,17 @@ create table if not exists public.exercises (
   updated_at          timestamptz not null default now()
 );
 
+-- Columns added after the first release.
+-- `create table if not exists` only helps a fresh project, so upgrades for an
+-- existing one live here and stay idempotent.
+alter table public.exercises
+  add column if not exists source text not null default 'manual'
+    check (source in ('manual', 'rule', 'llm'));
+
+alter table public.exercises
+  add column if not exists difficulty smallint not null default 2
+    check (difficulty between 1 and 3);
+
 -- Indexes ------------------------------------------------------------------
 
 create index if not exists subjects_user_idx
