@@ -4,6 +4,8 @@ import SubjectGrid from './components/SubjectGrid';
 import KnowledgeBase from './components/KnowledgeBase';
 import ReviewQueue from './components/ReviewQueue';
 import StatsBand from './components/StatsBand';
+import CtaBanner from './components/CtaBanner';
+import SiteFooter from './components/SiteFooter';
 import {
   EXERCISES,
   KNOWLEDGE_POINTS,
@@ -20,13 +22,9 @@ import './components/SubjectGrid.css';
 import './components/KnowledgeBase.css';
 import './components/ReviewQueue.css';
 import './components/StatsBand.css';
+import './components/CtaBanner.css';
+import './components/SiteFooter.css';
 
-/**
- * App shell.
- *
- * Sections are added one at a time so each piece of the page keeps its own
- * commit; the shell only owns the vertical order of the page.
- */
 export default function App() {
   const today = new Date().toISOString().slice(0, 10);
   const dueExercises = selectDueExercises(EXERCISES);
@@ -43,7 +41,10 @@ export default function App() {
         <KnowledgeBase items={KNOWLEDGE_POINTS} subjects={SUBJECTS} />
         <ReviewQueue items={dueExercises} subjects={SUBJECTS} />
         <StatsBand stats={WORKSPACE_STATS} />
+        <CtaBanner />
       </main>
+
+      <SiteFooter />
     </div>
   );
 }
