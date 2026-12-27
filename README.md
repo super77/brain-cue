@@ -170,6 +170,28 @@ assets resolve against the wrong path.
 - Import/export will use plain JSON through the browser, so no server round-trip
   is needed to move data between devices.
 
+### Before every push
+
+The repository is intended to be public, so everything committed is treated as
+published. Check these six points:
+
+1. `git status` shows no `.env` / `.env.local` — only `.env.example`, which holds
+   empty values.
+2. `git grep -n -E "eyJ|service_role|sbp_|ghp_|sk-"` returns nothing but prose;
+   a real key in a commit stays in history even after the file is deleted.
+3. No local absolute paths (`C:\Users\...`, `G:\...`), account names, database
+   passwords or personal data in code, README or commit messages.
+4. The workflow reads keys through `secrets.*` and never `echo`es them.
+5. `dist/` and `node_modules/` are not tracked.
+6. If a key ever reaches a commit: revoke and rotate it in Supabase first, then
+   clean history — rewriting history alone is not enough, because clones and
+   forks keep the old object.
+
+The anon key being public is by design; the moment an RLS policy is dropped or
+written as `using (true)`, that public key exposes every row in the table. Re-run
+the policy check in Step 1 after any schema change, and never ship
+`service_role`.
+
 ## Current status
 
 - Landing page complete: hero, subject grid, knowledge base, review queue,
