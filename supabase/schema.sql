@@ -1,0 +1,109 @@
+-- BrainCue schema.
+-- Run this once per Supabase environment (project) in the SQL editor.
+-- Every table is owned by a single user and protected by Row Level Security,
+-- so the anonymous key shipped in the browser can only touch the caller's rows.
+
+create extension if not exists "pgcrypto";
+
+-- Tables -------------------------------------------------------------------
+
+create table if not exists public.subjects (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  name        text not null,
+  name_zh     text not null default '',
+  summary     text not null default '',
+  accent      text not null default '#0473ea',
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create table if not exists public.knowledge_points (
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  subject_id  uuid not null references public.subjects (id) on delete cascade,
+  title       text not null,
+  content     text not null default '',
+  tags        text[] not null default '{}',
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+
+create table if not exists public.exercises (
+  id                  uuid primary key default gen_random_uuid(),
+  user_id             uuid not null references auth.users (id) on delete cascade,
+  subject_id          uuid not null references public.subjects (id) on delete cascade,
+  knowledge_point_id  uuid references public.knowledge_points (id) on delete set null,
+  kind                text not null default 'cloze'
+                      check (kind in ('single-choice', 'cloze', 'recite', 'essay', 'code')),
+  question            text not null,
+  answer              text not null default '',
+  status              text not null default 'new'
+                      check (status in ('new', 'learning', 'review', 'mastered')),
+  due_at              date,
+  reviewed_count      integer not null default 0,
+  created_at          timestamptz not null default now(),
+  updated_at          timestamptz not null default now()
+);
+
+-- Indexes ------------------------------------------------------------------
+
+create index if not exists subjects_user_idx
+  on public.subjects (user_id);
+
+create index if not exists knowledge_points_user_subject_idx
+  on public.knowledge_points (user_id, subject_id);
+
+create index if not exists exercises_user_due_idx
+  on public.exercises (user_id, due_at);
+
+-- updated_at maintenance ----------------------------------------------------
+
+create or replace function public.touch_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+
+drop trigger if exists subjects_touch on public.subjects;
+create trigger subjects_touch
+  before update on public.subjects
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists knowledge_points_touch on public.knowledge_points;
+create trigger knowledge_points_touch
+  before update on public.knowledge_points
+  for each row execute function public.touch_updated_at();
+
+drop trigger if exists exercises_touch on public.exercises;
+create trigger exercises_touch
+  before update on public.exercises
+  for each row execute function public.touch_updated_at();
+
+-- Row Level Security --------------------------------------------------------
+
+alter table public.subjects enable row level security;
+alter table public.knowledge_points enable row level security;
+alter table public.exercises enable row level security;
+
+drop policy if exists "subjects are private" on public.subjects;
+create policy "subjects are private"
+  on public.subjects for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "knowledge points are private" on public.knowledge_points;
+create policy "knowledge points are private"
+  on public.knowledge_points for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "exercises are private" on public.exercises;
+create policy "exercises are private"
+  on public.exercises for all
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
