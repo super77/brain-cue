@@ -73,6 +73,15 @@
   width: 100%;
 }
 
+/* View switching: the current view keeps its underline, the other one recedes. */
+.bc-header__nav a.is-active::after {
+  width: 100%;
+}
+
+.bc-header__nav a.is-inactive {
+  color: var(--bc-text-muted);
+}
+
 /* Actions ----------------------------------------------------------------- */
 
 .bc-header__actions {

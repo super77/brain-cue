@@ -75,3 +75,6 @@ export interface AppUser {
   id: string;
   email: string | null;
 }
+
+/** Which of the two views the single page is showing. */
+export type AppView = 'browse' | 'manage';
