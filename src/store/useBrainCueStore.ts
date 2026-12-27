@@ -12,6 +12,8 @@ interface BrainCueState {
 
   setKnowledgePoints: (items: KnowledgePoint[]) => void;
   addKnowledgePoint: (item: KnowledgePoint) => void;
+  updateKnowledgePoint: (id: string, patch: Partial<KnowledgePoint>) => void;
+  removeKnowledgePoint: (id: string) => void;
 
   setExercises: (items: Exercise[]) => void;
   addExercise: (item: Exercise) => void;
@@ -41,6 +43,14 @@ export const useBrainCueStore = create<BrainCueState>((set) => ({
   setKnowledgePoints: (knowledgePoints) => set({ knowledgePoints }),
   addKnowledgePoint: (item) =>
     set((state) => ({ knowledgePoints: [...state.knowledgePoints, item] })),
+  updateKnowledgePoint: (id, patch) =>
+    set((state) => ({
+      knowledgePoints: patchById(state.knowledgePoints, id, patch),
+    })),
+  removeKnowledgePoint: (id) =>
+    set((state) => ({
+      knowledgePoints: state.knowledgePoints.filter((item) => item.id !== id),
+    })),
 
   setExercises: (exercises) => set({ exercises }),
   addExercise: (item) =>
