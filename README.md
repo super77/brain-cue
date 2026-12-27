@@ -151,11 +151,51 @@ assets resolve against the wrong path.
 
 ---
 
+## Workflows
+
+Two separate workflows keep verification and publishing apart, so a red build on
+a feature branch can never reach the live site.
+
+| Workflow | File | Trigger | What it does |
+| --- | --- | --- | --- |
+| **CI** | `.github/workflows/ci.yml` | any push except `main`, plus pull requests into `main` | `npm ci`, `tsc --noEmit`, `vite build`, then checks `dist/` exists |
+| **Deploy** | `.github/workflows/deploy.yml` | push to `main`, or manual dispatch | same build with the Supabase secrets, `configure-pages`, upload, publish |
+
+Details that matter:
+
+- Node comes from `.nvmrc` (`20`), so local and CI cannot drift; `npm` is the
+  only package manager, and `npm ci` fails if `package-lock.json` and
+  `package.json` disagree.
+- CI builds **without** the Supabase secrets on purpose: a contributor without
+  access must still get a green build. Missing values break the app at runtime,
+  not at compile time.
+- The deploy job fails fast on three checks — `dist/index.html`, `dist/assets`,
+  and `/brain-cue/` appearing in the emitted HTML. The last one catches the most
+  common Pages mistake: `base` no longer matching the repository name.
+- `concurrency: pages` queues runs instead of cancelling them, so two pushes in a
+  row cannot interleave into a half-published site.
+- `id-token: write` is what lets `deploy-pages` publish through OIDC; without it
+  the deploy step fails with a permissions error.
+
+### Manual redeploy
+
+**Actions → Deploy to GitHub Pages → Run workflow → Run workflow.** Useful when
+only a secret changed: secrets are read at build time only, so a redeploy is what
+makes a rotated key take effect.
+
+### Rollback
+
+Pages keeps the last successful deployment. Roll back by reverting the offending
+commit on `main` and pushing — that triggers a fresh deploy of the reverted tree.
+Do not try to re-run an old run: it would rebuild from the same commit it already
+built.
+
 ## Scripts
 
 | Command | Purpose |
 | --- | --- |
 | `npm run dev` | Local dev server |
+| `npm run typecheck` | `tsc --noEmit`, same gate CI runs first |
 | `npm run build` | Type check (`tsc`) then production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
 
