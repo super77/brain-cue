@@ -158,8 +158,8 @@ a feature branch can never reach the live site.
 
 | Workflow | File | Trigger | What it does |
 | --- | --- | --- | --- |
-| **CI** | `.github/workflows/ci.yml` | any push except `main`, plus pull requests into `main` | `npm ci`, `tsc --noEmit`, `vite build`, then checks `dist/` exists |
-| **Deploy** | `.github/workflows/deploy.yml` | push to `main`, or manual dispatch | same build with the Supabase secrets, `configure-pages`, upload, publish |
+| **CI** | `.github/workflows/ci.yml` | any push except `main` and `deploy/**`, plus pull requests into `main` | `npm ci`, `tsc --noEmit`, `vite build`, then checks `dist/` exists |
+| **Deploy** | `.github/workflows/deploy.yml` | push to `main`, push to a `deploy/**` branch, or manual dispatch from any branch | same build with the Supabase secrets, `configure-pages`, upload, publish |
 
 Details that matter:
 
@@ -177,11 +177,30 @@ Details that matter:
 - `id-token: write` is what lets `deploy-pages` publish through OIDC; without it
   the deploy step fails with a permissions error.
 
+### Deploying a branch
+
+A Pages repository holds exactly **one** live site, so publishing a branch means
+that branch's build replaces production until `main` deploys again. Two ways to
+do it, both recorded in the run summary (branch, commit, URL):
+
+1. **By branch name** — create a branch starting with `deploy/`
+   (`deploy/hero-tweak`) and push. The workflow builds and publishes it, and logs
+   a warning annotation that this is not `main`.
+2. **By hand, any branch** — **Actions → Deploy to GitHub Pages → Run workflow**,
+   then pick the branch in the *Use workflow from* selector.
+
+`deploy/**` is deliberately excluded from the CI workflow: the deploy job already
+type checks and builds, so running both would only double the work.
+
+Finish a preview by merging into `main` and pushing, or by dispatching the
+workflow on `main`; either one puts production back.
+
 ### Manual redeploy
 
 **Actions → Deploy to GitHub Pages → Run workflow → Run workflow.** Useful when
 only a secret changed: secrets are read at build time only, so a redeploy is what
 makes a rotated key take effect.
+
 
 ### Rollback
 
