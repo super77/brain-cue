@@ -1,6 +1,7 @@
 import SiteHeader from './components/SiteHeader';
 import Hero from './components/Hero';
 import SubjectGrid from './components/SubjectGrid';
+import ReviewQueue from './components/ReviewQueue';
 import { EXERCISES, SUBJECTS } from './data/demoContent';
 import {
   selectDueExercises,
@@ -9,6 +10,7 @@ import {
 import './components/SiteHeader.css';
 import './components/Hero.css';
 import './components/SubjectGrid.css';
+import './components/ReviewQueue.css';
 
 /**
  * App shell.
@@ -18,9 +20,8 @@ import './components/SubjectGrid.css';
  */
 export default function App() {
   const today = new Date().toISOString().slice(0, 10);
-  const dueToday = selectDueExercises(EXERCISES).filter(
-    (item) => (item.dueAt ?? '') <= today,
-  );
+  const dueExercises = selectDueExercises(EXERCISES);
+  const dueToday = dueExercises.filter((item) => (item.dueAt ?? '') <= today);
   const countsBySubject = selectExerciseCountBySubject(EXERCISES);
 
   return (
@@ -30,6 +31,7 @@ export default function App() {
       <main>
         <Hero dueToday={dueToday} />
         <SubjectGrid subjects={SUBJECTS} countsBySubject={countsBySubject} />
+        <ReviewQueue items={dueExercises} subjects={SUBJECTS} />
       </main>
     </div>
   );
