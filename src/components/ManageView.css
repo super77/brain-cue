@@ -376,6 +376,134 @@
   color: var(--bc-text-muted);
 }
 
+/* Drill generator ---------------------------------------------------------- */
+
+.bc-drills {
+  margin-top: 24px;
+  padding: 24px;
+  background-color: #ffffff;
+  border: 1px solid var(--bc-line);
+  border-radius: var(--bc-radius-md);
+}
+
+.bc-drills__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--bc-line);
+}
+
+.bc-drills__title {
+  color: var(--bc-navy);
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.bc-drills__lead {
+  margin-top: 6px;
+  color: var(--bc-text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.bc-drills__count {
+  color: var(--bc-blue);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.bc-drills__empty {
+  color: var(--bc-text-muted);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.bc-drills__list {
+  display: grid;
+  gap: 12px;
+}
+
+.bc-drills__item {
+  padding: 16px;
+  background-color: var(--bc-bg-soft);
+  border: 1px solid var(--bc-line);
+  border-left: 2px solid var(--bc-blue);
+  border-radius: var(--bc-radius-sm);
+  transition: opacity 0.18s var(--bc-ease), border-color 0.18s var(--bc-ease);
+}
+
+.bc-drills__item.is-dropped {
+  opacity: 0.45;
+  border-left-color: var(--bc-line);
+}
+
+.bc-drills__pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--bc-text-muted);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.bc-drills__kind {
+  color: var(--bc-navy);
+  font-weight: 500;
+}
+
+.bc-drills__level {
+  padding: 1px 6px;
+  background-color: #ffffff;
+  border: 1px solid var(--bc-line);
+  border-radius: var(--bc-radius-sm);
+}
+
+.bc-drills__question {
+  margin-top: 10px;
+  color: var(--bc-text);
+  font-size: 14px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+
+.bc-drills__answer {
+  margin-top: 6px;
+  color: var(--bc-text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+}
+
+.bc-drills__rule {
+  margin-top: 8px;
+  color: var(--bc-text-muted);
+  font-size: 12px;
+}
+
+.bc-drills__error {
+  margin-top: 12px;
+  color: #b3261e;
+  font-size: 13px;
+}
+
+.bc-drills__actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.bc-drills__note {
+  color: var(--bc-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 /* Responsive --------------------------------------------------------------- */
 
 @media (max-width: 960px) {
@@ -399,5 +527,18 @@
 
   .bc-manage__list-items {
     max-height: 320px;
+  }
+
+  /* On a phone the counter and the action row must stack, not squeeze. */
+  .bc-drills__head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .bc-drills__actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
   }
 }

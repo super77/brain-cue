@@ -15,10 +15,16 @@ import {
   type KnowledgePointInput,
 } from '../data/knowledgeRepository';
 import { listSubjects, seedStarterSubjects } from '../data/subjectRepository';
+import {
+  createExercises,
+  type NewExerciseInput,
+} from '../data/exerciseRepository';
 import { useBrainCueStore } from '../store/useBrainCueStore';
+import type { GeneratedExercise } from '../lib/exerciseGenerator';
 import SignInPanel from './manage/SignInPanel';
 import KnowledgeList from './manage/KnowledgeList';
 import KnowledgeEditor from './manage/KnowledgeEditor';
+import ExerciseDraftPanel from './manage/ExerciseDraftPanel';
 import { EMPTY_DRAFT, parseTags, type KnowledgeDraft } from './manage/draft';
 import './ManageView.css';
 
@@ -44,11 +50,26 @@ export default function ManageView() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<KnowledgeDraft>(EMPTY_DRAFT);
+  const [drillBusy, setDrillBusy] = useState(false);
 
   const selected = useMemo(
     () => knowledgePoints.find((item) => item.id === selectedId) ?? null,
     [knowledgePoints, selectedId],
   );
+
+  /** Tags from the other notes, used as the wrong options of a choice drill. */
+  const otherTags = useMemo(() => {
+    const pool = new Set<string>();
+    for (const item of knowledgePoints) {
+      if (item.id === selectedId) {
+        continue;
+      }
+      for (const tag of item.tags) {
+        pool.add(tag);
+      }
+    }
+    return [...pool];
+  }, [knowledgePoints, selectedId]);
 
   /** Loads both tables for the signed-in user. */
   const refresh = useCallback(async () => {
@@ -192,8 +213,32 @@ export default function ManageView() {
     }
   }
 
-  async function handleSeedSubjects() {
-    setBusy(true);
+  /** Turns the ticks in the drill preview into rows in `public.exercises`. */
+  async function handleCommitDrills(items: GeneratedExercise[]) {
+    if (!selected) {
+      return;
+    }
+
+    const rows: NewExerciseInput[] = items.map((item) => ({
+      subjectId: selected.subjectId,
+      knowledgePointId: selected.id,
+      kind: item.kind,
+      question: item.question,
+      answer: item.answer,
+      source: 'rule',
+      difficulty: item.difficulty,
+    }));
+
+    setDrillBusy(true);
+    try {
+      const saved = await createExercises(rows);
+      setNotice({ tone: 'success', text: `已加入 ${saved.length} 道题。` });
+    } finally {
+      setDrillBusy(false);
+    }
+  }
+
+  async function handleSeedSubjects() {    setBusy(true);
     try {
       const seeded = await seedStarterSubjects();
       setSubjects(seeded);
@@ -276,6 +321,15 @@ export default function ManageView() {
                 onSeedSubjects={handleSeedSubjects}
               />
             </div>
+
+            {selected ? (
+              <ExerciseDraftPanel
+                point={selected}
+                otherTags={otherTags}
+                busy={drillBusy}
+                onCommit={handleCommitDrills}
+              />
+            ) : null}
           </section>
         )}
       </div>
