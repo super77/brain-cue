@@ -5,18 +5,24 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Required by Pages deployment: read the repo, write the artifact, mint an OIDC token.
 permissions:
   contents: read
   pages: write
   id-token: write
 
+# Never let two deployments race. Queue them instead of cancelling, so a
+# half-published site is not possible.
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
   build:
+    name: Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -24,11 +30,14 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
 
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
       - name: Install dependencies
-        run: npm ci
+        run: npm ci --no-audit --no-fund
 
       - name: Type check and build
         run: npm run build
@@ -36,17 +45,28 @@ jobs:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
 
+      - name: Check build output
+        run: |
+          test -f dist/index.html
+          test -d dist/assets
+          grep -q '/brain-cue/' dist/index.html \
+            || { echo "::error::base in vite.config.ts does not match the repository name"; exit 1; }
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
 
   deploy:
+    name: Deploy
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
