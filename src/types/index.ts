@@ -17,6 +17,9 @@ export type ExerciseKind =
   | 'essay'
   | 'code';
 
+/** Where an exercise came from: typed by hand, derived by rules, or by a model. */
+export type ExerciseSource = 'manual' | 'rule' | 'llm';
+
 /** A subject groups every item that belongs to one exam or one topic. */
 export interface Subject {
   id: string;
@@ -60,6 +63,10 @@ export interface Exercise {
   dueAt: string | null;
   /** How many times the item has been reviewed. */
   reviewedCount: number;
+  /** Where the item came from. */
+  source: ExerciseSource;
+  /** 1 = recall, 2 = apply, 3 = transfer. */
+  difficulty: number;
   createdAt: string;
   updatedAt: string;
 }
