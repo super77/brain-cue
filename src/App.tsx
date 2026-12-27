@@ -1,9 +1,15 @@
 import SiteHeader from './components/SiteHeader';
 import Hero from './components/Hero';
 import SubjectGrid from './components/SubjectGrid';
-import ReviewQueue from './components/ReviewQueue';
 import KnowledgeBase from './components/KnowledgeBase';
-import { EXERCISES, KNOWLEDGE_POINTS, SUBJECTS } from './data/demoContent';
+import ReviewQueue from './components/ReviewQueue';
+import StatsBand from './components/StatsBand';
+import {
+  EXERCISES,
+  KNOWLEDGE_POINTS,
+  SUBJECTS,
+  WORKSPACE_STATS,
+} from './data/demoContent';
 import {
   selectDueExercises,
   selectExerciseCountBySubject,
@@ -11,8 +17,9 @@ import {
 import './components/SiteHeader.css';
 import './components/Hero.css';
 import './components/SubjectGrid.css';
-import './components/ReviewQueue.css';
 import './components/KnowledgeBase.css';
+import './components/ReviewQueue.css';
+import './components/StatsBand.css';
 
 /**
  * App shell.
@@ -35,6 +42,7 @@ export default function App() {
         <SubjectGrid subjects={SUBJECTS} countsBySubject={countsBySubject} />
         <KnowledgeBase items={KNOWLEDGE_POINTS} subjects={SUBJECTS} />
         <ReviewQueue items={dueExercises} subjects={SUBJECTS} />
+        <StatsBand stats={WORKSPACE_STATS} />
       </main>
     </div>
   );

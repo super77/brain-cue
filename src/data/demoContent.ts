@@ -1,4 +1,9 @@
-import type { Exercise, KnowledgePoint, Subject } from '../types';
+import type {
+  Exercise,
+  KnowledgePoint,
+  Subject,
+  WorkspaceStat,
+} from '../types';
 
 /**
  * All sample content lives here so the UI never hard-codes copy.
@@ -175,7 +180,7 @@ export const EXERCISES: Exercise[] = [
 ];
 
 /** Headline figures for the statistics band. */
-export const WORKSPACE_STATS = [
+export const WORKSPACE_STATS: WorkspaceStat[] = [
   { value: '04', label: 'Subjects in progress' },
   { value: '128', label: 'Knowledge points filed' },
   { value: '316', label: 'Exercises in the bank' },
