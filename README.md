@@ -12,3 +12,6 @@ Tech stack:
 - Supabase
 - Deploy via GitHub Actions to GitHub Pages
 
+
+Styling: plain vanilla CSS, no CSS framework.
+UI reference: restrained, clean layout from Standard Chartered official site.
