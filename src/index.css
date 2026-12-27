@@ -1,0 +1,199 @@
+/* ==========================================================================
+   BrainCue — global stylesheet
+   Design reference: restrained, corporate layout in the spirit of the
+   Standard Chartered careers site (deep blue, generous whitespace, quiet type).
+   ========================================================================== */
+
+:root {
+  /* Brand palette */
+  --bc-blue: #0473ea;
+  --bc-blue-dark: #0357b0;
+  --bc-navy: #00263e;
+  --bc-navy-deep: #001a2b;
+  --bc-green: #38d430;
+
+  /* Neutrals */
+  --bc-bg: #ffffff;
+  --bc-bg-soft: #f4f6f9;
+  --bc-bg-muted: #e7ecf3;
+  --bc-line: #d8dfe8;
+  --bc-text: #101820;
+  --bc-text-muted: #56616d;
+  --bc-text-invert: #ffffff;
+
+  /* Layout */
+  --bc-container: 1180px;
+  --bc-gutter: 32px;
+  --bc-radius-sm: 2px;
+  --bc-radius-md: 4px;
+
+  /* Type */
+  --bc-font: 'Helvetica Neue', Helvetica, Arial, 'PingFang SC',
+    'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+
+  /* Motion */
+  --bc-ease: cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bc-bg);
+  color: var(--bc-text);
+  font-family: var(--bc-font);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure {
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--bc-green);
+  outline-offset: 3px;
+}
+
+/* Shared layout helpers ---------------------------------------------------- */
+
+.bc-container {
+  width: 100%;
+  max-width: var(--bc-container);
+  margin: 0 auto;
+  padding: 0 var(--bc-gutter);
+}
+
+.bc-section {
+  padding: 88px 0;
+}
+
+.bc-eyebrow {
+  display: block;
+  margin-bottom: 16px;
+  color: var(--bc-blue);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.bc-section__title {
+  max-width: 22ch;
+  font-size: 40px;
+  color: var(--bc-navy);
+}
+
+.bc-section__lead {
+  max-width: 60ch;
+  margin-top: 20px;
+  color: var(--bc-text-muted);
+  font-size: 17px;
+}
+
+/* Buttons ------------------------------------------------------------------ */
+
+.bc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 28px;
+  border: 1px solid transparent;
+  border-radius: var(--bc-radius-sm);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  transition: background-color 0.2s var(--bc-ease),
+    border-color 0.2s var(--bc-ease), color 0.2s var(--bc-ease);
+}
+
+.bc-btn--primary {
+  background-color: var(--bc-blue);
+  color: var(--bc-text-invert);
+}
+
+.bc-btn--primary:hover {
+  background-color: var(--bc-blue-dark);
+}
+
+.bc-btn--ghost {
+  border-color: rgba(255, 255, 255, 0.5);
+  color: var(--bc-text-invert);
+}
+
+.bc-btn--ghost:hover {
+  border-color: var(--bc-text-invert);
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Text link with arrow ----------------------------------------------------- */
+
+.bc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--bc-blue);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bc-link__arrow {
+  transition: transform 0.2s var(--bc-ease);
+}
+
+.bc-link:hover .bc-link__arrow {
+  transform: translateX(4px);
+}
+
+@media (max-width: 900px) {
+  .bc-section {
+    padding: 64px 0;
+  }
+
+  .bc-section__title {
+    font-size: 30px;
+  }
+}
