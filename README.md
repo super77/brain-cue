@@ -101,7 +101,8 @@ matches the repository name, so the local address is
 `http://localhost:5173/brain-cue/`.
 
 Only variables prefixed with `VITE_` reach the browser; `.env.example` lists the
-two required names and is the file to copy from.
+two required names and is the file to copy from. With both set, **Manage** can
+sign in and write notes; without them that view shows a setup hint instead.
 
 ## Step 3 — Create the repository and push
 
@@ -251,13 +252,55 @@ written as `using (true)`, that public key exposes every row in the table. Re-ru
 the policy check in Step 1 after any schema change, and never ship
 `service_role`.
 
+## Knowledge base manager
+
+The header has a **Manage** item next to the section links. It swaps the
+overview for a manager that reads and writes the live tables; the section links
+switch back. Nothing is hidden behind a router, so the site stays one static
+document.
+
+What it does today:
+
+- lists every knowledge point of the signed-in account, newest first
+- creates one, edits it, deletes it — one note open in the editor at a time
+- writes the four starter subjects on demand, because a knowledge point must
+  belong to a subject and the table starts empty
+
+How the first run goes:
+
+1. Run `supabase/schema.sql` in the project (step 1 below).
+2. Build or run with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
+3. Open **Manage → 第一次用？创建账号**, confirm the email, then sign in.
+4. Press **写入四个示例科目**, then write the first note.
+
+Two things worth knowing:
+
+- **Sign-in is not optional.** Every policy is `auth.uid() = user_id`, so
+  without a session the tables read back empty rather than erroring. That is the
+  intended behaviour, not a bug.
+- **No secrets, no manager.** A build without the two variables shows a setup
+  hint instead of the form. Rollup then drops `@supabase/supabase-js` entirely —
+  the bundle is ~160 kB instead of ~404 kB — and the overview keeps working on
+  demo data.
+
+Known limits, so nobody is surprised:
+
+- The overview still renders `src/data/demoContent.ts`; only the manager reads
+  live rows. Pointing the overview at the same tables is the next step.
+- Exercises are read-only for now: `exercises` and its review schedule are not
+  editable from the UI yet.
+- No import/export yet, and no tests — `npm run build` remains the only gate.
+
 ## Current status
 
-- Landing page complete: hero, subject grid, knowledge base, review queue,
+- Overview complete: hero, subject grid, knowledge base, review queue,
   statistics band, closing action, footer — all fed by
   `src/data/demoContent.ts`.
-- Supabase client and schema exist; wiring the UI to live tables is the next step,
-  followed by JSON import/export and the spaced-repetition interval logic.
+- Manager complete for knowledge points: list, create, update, delete, plus
+  subject seeding, all through `src/data/*Repository.ts` and the strict
+  `KnowledgePoint` domain type.
+- Next: point the overview at live rows, then JSON import/export, then the
+  spaced-repetition interval logic.
 - No test suite yet; the type check inside `npm run build` is the only gate.
 
 ## Branch strategy
