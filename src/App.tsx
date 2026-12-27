@@ -1,3 +1,6 @@
+import SiteHeader from './components/SiteHeader';
+import './components/SiteHeader.css';
+
 /**
  * App shell.
  *
@@ -6,7 +9,9 @@
  */
 export default function App() {
   return (
-    <div className="bc-app">
+    <div className="bc-app" id="top">
+      <SiteHeader />
+
       <main>
         <section className="bc-section bc-container">
           <span className="bc-eyebrow">BrainCue</span>

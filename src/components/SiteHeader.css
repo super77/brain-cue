@@ -1,0 +1,109 @@
+.bc-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: #ffffff;
+  border-bottom: 1px solid var(--bc-line);
+}
+
+.bc-header__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  height: 76px;
+}
+
+/* Brand ------------------------------------------------------------------- */
+
+.bc-header__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bc-header__mark {
+  width: 20px;
+  height: 20px;
+  background-color: var(--bc-blue);
+  border-radius: 1px;
+  box-shadow: 6px 0 0 -2px var(--bc-green);
+}
+
+.bc-header__wordmark {
+  color: var(--bc-navy);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.bc-header__wordmark span {
+  color: var(--bc-blue);
+}
+
+/* Navigation -------------------------------------------------------------- */
+
+.bc-header__nav ul {
+  display: flex;
+  align-items: center;
+  gap: 34px;
+}
+
+.bc-header__nav a {
+  position: relative;
+  display: inline-block;
+  padding: 6px 0;
+  color: var(--bc-text);
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+
+.bc-header__nav a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 0;
+  height: 2px;
+  background-color: var(--bc-blue);
+  transition: width 0.22s var(--bc-ease);
+}
+
+.bc-header__nav a:hover::after {
+  width: 100%;
+}
+
+/* Actions ----------------------------------------------------------------- */
+
+.bc-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.bc-header__signin {
+  color: var(--bc-navy);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.bc-header__signin:hover {
+  color: var(--bc-blue);
+}
+
+@media (max-width: 960px) {
+  .bc-header__nav {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .bc-header__inner {
+    height: 64px;
+    gap: 16px;
+  }
+
+  .bc-header__signin {
+    display: none;
+  }
+}
