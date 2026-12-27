@@ -6,6 +6,11 @@ interface SubjectGridProps {
   countsBySubject: Record<string, number>;
 }
 
+/** "1 exercise" reads badly, so the label is spelled out per count. */
+function formatCount(count: number): string {
+  return `${count} ${count === 1 ? 'exercise' : 'exercises'}`;
+}
+
 export default function SubjectGrid({
   subjects,
   countsBySubject,
@@ -54,7 +59,7 @@ export default function SubjectGrid({
 
                 <span className="bc-subject-card__footer">
                   <span className="bc-subject-card__count">
-                    {countsBySubject[subject.id] ?? 0} exercises
+                    {formatCount(countsBySubject[subject.id] ?? 0)}
                   </span>
                   <span className="bc-subject-card__go">
                     Explore
