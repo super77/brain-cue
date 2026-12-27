@@ -1,0 +1,49 @@
+name: CI
+
+# Runs on every branch and pull request; only `main` deploys.
+on:
+  push:
+    branches-ignore: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Type check and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Build
+        # Deliberately runs without the Supabase secrets: the bundle must build
+        # for a contributor who has no access to them. Missing values only break
+        # the app at runtime, not at compile time.
+        run: npm run build
+
+      - name: Check build output
+        run: |
+          test -f dist/index.html
+          test -d dist/assets
