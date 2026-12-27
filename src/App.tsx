@@ -1,9 +1,14 @@
 import SiteHeader from './components/SiteHeader';
 import Hero from './components/Hero';
-import { EXERCISES } from './data/demoContent';
-import { selectDueExercises } from './store/useBrainCueStore';
+import SubjectGrid from './components/SubjectGrid';
+import { EXERCISES, SUBJECTS } from './data/demoContent';
+import {
+  selectDueExercises,
+  selectExerciseCountBySubject,
+} from './store/useBrainCueStore';
 import './components/SiteHeader.css';
 import './components/Hero.css';
+import './components/SubjectGrid.css';
 
 /**
  * App shell.
@@ -16,6 +21,7 @@ export default function App() {
   const dueToday = selectDueExercises(EXERCISES).filter(
     (item) => (item.dueAt ?? '') <= today,
   );
+  const countsBySubject = selectExerciseCountBySubject(EXERCISES);
 
   return (
     <div className="bc-app" id="top">
@@ -23,6 +29,7 @@ export default function App() {
 
       <main>
         <Hero dueToday={dueToday} />
+        <SubjectGrid subjects={SUBJECTS} countsBySubject={countsBySubject} />
       </main>
     </div>
   );
