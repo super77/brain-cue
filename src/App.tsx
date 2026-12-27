@@ -1,5 +1,9 @@
 import SiteHeader from './components/SiteHeader';
+import Hero from './components/Hero';
+import { EXERCISES } from './data/demoContent';
+import { selectDueExercises } from './store/useBrainCueStore';
 import './components/SiteHeader.css';
+import './components/Hero.css';
 
 /**
  * App shell.
@@ -8,19 +12,17 @@ import './components/SiteHeader.css';
  * commit; the shell only owns the vertical order of the page.
  */
 export default function App() {
+  const today = new Date().toISOString().slice(0, 10);
+  const dueToday = selectDueExercises(EXERCISES).filter(
+    (item) => (item.dueAt ?? '') <= today,
+  );
+
   return (
     <div className="bc-app" id="top">
       <SiteHeader />
 
       <main>
-        <section className="bc-section bc-container">
-          <span className="bc-eyebrow">BrainCue</span>
-          <h1 className="bc-section__title">Personal learning workspace</h1>
-          <p className="bc-section__lead">
-            Knowledge points, exercises and review scheduling for programming,
-            IELTS, Putonghua and civil service exams.
-          </p>
-        </section>
+        <Hero dueToday={dueToday} />
       </main>
     </div>
   );
