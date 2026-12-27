@@ -74,6 +74,12 @@ steps 3–6 make the same build reachable on GitHub Pages.
 4. Copy two values from **Project Settings → API**: the project URL and the
    `anon` (public) key. The `service_role` key is **never** used by this app.
 
+The script is safe to run again on a project created from an earlier version:
+the table creation is `create table if not exists`, and columns added later
+(`exercises.source`, `exercises.difficulty`) live in idempotent `alter table ...
+add column if not exists` statements. Rows created before those columns exist
+default to `'manual'` and level `2`.
+
 > Why the anon key is safe in a public bundle: it carries no privileges of its
 > own, and every table rejects rows whose `user_id` is not `auth.uid()`. If a
 > policy is ever dropped, that key becomes a data leak — this is the one setting
@@ -287,9 +293,48 @@ Known limits, so nobody is surprised:
 
 - The overview still renders `src/data/demoContent.ts`; only the manager reads
   live rows. Pointing the overview at the same tables is the next step.
-- Exercises are read-only for now: `exercises` and its review schedule are not
-  editable from the UI yet.
+- Exercises have no editor of their own yet: generated drills land in the queue,
+  but answering and rescheduling them from the UI is still to come.
 - No import/export yet, and no tests — `npm run build` remains the only gate.
+
+### Generating drills from a note
+
+Selecting a note shows **Derive drills** under the editor. It runs
+`src/lib/exerciseGenerator.ts`, which is pure, synchronous and free — no model
+call, no key, no network, and the note never leaves the browser.
+
+Three rules, applied in this order:
+
+| Rule | Produced | Level | Source of the question |
+| --- | --- | --- | --- |
+| recall | 1 | L1 | the note's own body, recited from memory |
+| cloze | up to 2 | L2 | one sentence with a taught term blanked out |
+| choice | 1 | L1 | the note's tag, with two tags from other notes as distractors |
+
+What counts as a "taught term": quoted phrases (`「还是」`, `"sentinel"`) score
+highest, a tag that also appears in the body comes next, then bare identifiers
+(`default`) and numbers. Chinese terms are accepted from two characters,
+Latin ones from three, and common English/Chinese particles are skipped. The
+same note always yields the same set, so the preview does not shuffle while you
+read it.
+
+Tick the drills worth keeping (all are ticked by default) and press **加入复习队列**.
+They are inserted in one round trip with `status = 'new'`, `source = 'rule'`,
+`reviewed_count = 0` and `due_at` set to *today in the browser's own time zone*
+(not UTC, or a Sunday-night drill would land on Monday), so they appear in the
+review queue immediately. The note's row then shows a `N 题` tab in the list.
+
+Two constraints worth knowing:
+
+- **A note has to exist first.** Drills are attached by `knowledge_point_id`, so
+  the panel only appears for a saved note; a new draft has to be saved once.
+- **Thin notes produce nothing.** A title-only note with no tags returns an empty
+  set, and the panel says so instead of inventing filler.
+
+A model-backed version is the next tier, and it has one hard rule: the API key
+must live in a Supabase Edge Function (secret `EXERCISE_MODEL_KEY`) or another
+server, never in the Vite build, because everything under `VITE_` ships to the
+browser. Generated rows would just use `source = 'llm'` and the same insert path.
 
 ## Current status
 
@@ -299,8 +344,11 @@ Known limits, so nobody is surprised:
 - Manager complete for knowledge points: list, create, update, delete, plus
   subject seeding, all through `src/data/*Repository.ts` and the strict
   `KnowledgePoint` domain type.
-- Next: point the overview at live rows, then JSON import/export, then the
-  spaced-repetition interval logic.
+- Drills: rule-based generation from a note, preview with ticks, one-click
+  insert into `exercises` as due-today items, and a per-note count in the list.
+- Next: point the overview at live rows, then answering from the queue, then
+  JSON import/export, then the spaced-repetition interval logic, then the
+  model-backed generator behind an Edge Function.
 - No test suite yet; the type check inside `npm run build` is the only gate.
 
 ## Branch strategy
