@@ -39,7 +39,7 @@ export default function ReviewQueue({ items, subjects }: ReviewQueueProps) {
               Picked up where you left off.
             </h2>
             <p className="bc-section__lead">
-              Everything below is either overdue or waiting today. Clear the
+              Everything below is overdue or due in the next few days. Clear the
               list, then the next dates are set automatically.
             </p>
           </div>
