@@ -2,7 +2,13 @@
 
 on:
   push:
-    branches: [main]
+    # `main` is production. A branch under `deploy/` publishes on purpose, which
+    # is how a feature branch gets a live preview without merging first.
+    branches:
+      - main
+      - 'deploy/**'
+  # Manual runs can start from any branch: pick it in the "Use workflow from"
+  # selector. Handy when only a secret changed.
   workflow_dispatch:
 
 # Required by Pages deployment: read the repo, write the artifact, mint an OIDC token.
@@ -52,6 +58,14 @@ jobs:
           grep -q '/brain-cue/' dist/index.html \
             || { echo "::error::base in vite.config.ts does not match the repository name"; exit 1; }
 
+      - name: Report deploy source
+        run: |
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Commit: ${{ github.sha }}"
+          if [ "${{ github.ref_name }}" != "main" ]; then
+            echo "::warning title=Branch deploy::Publishing '${{ github.ref_name }}' to the live site. The next push to main replaces it."
+          fi
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -71,3 +85,19 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+      - name: Summarise deployment
+        env:
+          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          {
+            echo "### BrainCue published"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Branch | \`${REF_NAME}\` |"
+            echo "| Commit | \`${SHA:0:7}\` |"
+            echo "| Site | ${PAGE_URL} |"
+          } >> "$GITHUB_STEP_SUMMARY"

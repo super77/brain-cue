@@ -3,7 +3,7 @@ name: CI
 # Runs on every branch and pull request; only `main` deploys.
 on:
   push:
-    branches-ignore: [main]
+    branches-ignore: [main, 'deploy/**']
   pull_request:
     branches: [main]
   workflow_dispatch:
