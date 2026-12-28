@@ -299,7 +299,10 @@ environment: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
    policy — that combination would expose rows to anyone holding the public anon
    key. A table of `table / RLS / policy count` lands in the run summary.
 3. If `SUPABASE_DB_URL` is absent, it logs a warning and exits 0 with "Schema
-   skipped" in the summary, so a fork or fresh clone stays green.
+   skipped" in the summary, so a fork or fresh clone stays green. **A green tick
+   is not proof that anything was migrated**: read the annotation. A run that says
+   `No SUPABASE_DB_URL in the 'uat' environment` published the site and left the
+   database untouched, which is exactly how a missing column reaches the browser.
 
 **How the publish depends on it**
 
