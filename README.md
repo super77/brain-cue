@@ -356,6 +356,25 @@ built.
 - Import/export will use plain JSON through the browser, so no server round-trip
   is needed to move data between devices.
 
+### Starting a database from scratch
+
+The repository ships no sample rows, so a new project starts truly empty: the
+first thing to create is a subject, then a note under it. Rows written earlier
+while the demo seed existed (the four `Python / IELTS / Putonghua / Civil
+Service` subjects) are ordinary rows and have to be removed by hand. Run this in
+the SQL editor — it only touches the signed-in project, and the cascade takes
+the notes and drills with it:
+
+```sql
+-- Deletes every row in all three tables, in cascade order.
+delete from public.exercises;
+delete from public.knowledge_points;
+delete from public.subjects;
+```
+
+Narrow it with `where user_id = '<uuid>'` if the project should keep other
+accounts' data untouched.
+
 ### Before every push
 
 The repository is intended to be public, so everything committed is treated as
@@ -401,8 +420,10 @@ What the manager does today:
   at a time, next to the chips
 - lists every knowledge point of the signed-in account, newest first
 - creates one, edits it, deletes it — one note open in the editor at a time
-- writes the four starter subjects on demand, because a knowledge point must
-  belong to a subject and the table starts empty
+
+The overview reads the same three tables as the manager. There are no fixtures
+and no sample rows anywhere in the repository: what the page shows is what the
+signed-in account has actually written.
 
 Deleting a subject is the one destructive action in the app: `subject_id` in
 `schema.sql` is `on delete cascade`, so the prompt names the notes and drills
@@ -416,24 +437,27 @@ How the first run goes:
 2. Build or run with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
 3. Open **Sign in → 第一次用？创建账号**, confirm the email, then sign in — the
    manager opens by itself once the session is live.
-4. Press **写入四个示例科目** (or **新增科目** in the strip), then write the first note.
+4. Press **新增科目** in the subject strip, then write the first note.
 
-Two things worth knowing:
+Three things worth knowing:
 
 - **Sign-in is not optional.** Every policy is `auth.uid() = user_id`, so
   without a session the tables read back empty rather than erroring. That is the
-  intended behaviour, not a bug.
-- **No secrets, no manager.** A build without the two variables shows a setup
-  hint instead of the form. Rollup then drops `@supabase/supabase-js` entirely —
-  the bundle is ~160 kB instead of ~404 kB — and the overview keeps working on
-  demo data.
+  intended behaviour, not a bug — the overview says "登录后这里显示你自己的内容"
+  instead of inventing rows.
+- **No secrets, no data.** A build without the two variables shows a setup hint
+  instead of the form, and every overview section says it has nothing to read.
+  Rollup then drops `@supabase/supabase-js` entirely — the bundle is ~160 kB
+  instead of ~410 kB.
+- **The hero figures are honest.** `Subjects` and `Due today` show "—" until a
+  session is known, and 00 only when the account really has none.
 
 Known limits, so nobody is surprised:
 
-- The overview still renders `src/data/demoContent.ts`; only the manager reads
-  live rows. Pointing the overview at the same tables is the next step.
 - Exercises have no editor of their own yet: generated drills land in the queue,
   but answering and rescheduling them from the UI is still to come.
+- The overview is read-only and loads once per session; it refreshes on a new
+  sign-in, not on every edit made in the manager.
 - No import/export yet, and no tests — `npm run build` remains the only gate.
 
 ### Generating drills from a note
@@ -478,17 +502,18 @@ browser. Generated rows would just use `source = 'llm'` and the same insert path
 ## Current status
 
 - Overview complete: hero, subject grid, knowledge base, review queue, footer —
-  four sections, all fed by `src/data/demoContent.ts`. Trimmed on 2026-12-28:
-  the duplicate stats band and closing banner are gone, and every link points at
-  an anchor that actually exists.
-- Manager complete for knowledge points: list, create, update, delete, plus
-  subject seeding, all through `src/data/*Repository.ts` and the strict
-  `KnowledgePoint` domain type.
+  four sections, all fed by the signed-in account's own rows. Trimmed on
+  2026-12-28: the duplicate stats band and closing banner are gone, and every
+  link points at an anchor that actually exists.
+- No fixtures: the demo content and the starter-subject seed were removed on
+  2026-12-28, so an empty account looks empty rather than looking like a demo.
+- Manager complete: subject strip (create, rename, recolour, delete) above the
+  note list, note list, create, update, delete, drills — all through
+  `src/data/*Repository.ts` and the strict domain types.
 - Drills: rule-based generation from a note, preview with ticks, one-click
   insert into `exercises` as due-today items, and a per-note count in the list.
-- Next: point the overview at live rows, then answering from the queue, then
-  JSON import/export, then the spaced-repetition interval logic, then the
-  model-backed generator behind an Edge Function.
+- Next: answering from the queue, JSON import/export, the spaced-repetition
+  interval logic, then the model-backed generator behind an Edge Function.
 - No test suite yet; the type check inside `npm run build` is the only gate.
 
 ## Branch strategy
