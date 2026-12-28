@@ -9,6 +9,7 @@ interface BrainCueState {
   setSubjects: (subjects: Subject[]) => void;
   addSubject: (subject: Subject) => void;
   updateSubject: (id: string, patch: Partial<Subject>) => void;
+  removeSubject: (id: string) => void;
 
   setKnowledgePoints: (items: KnowledgePoint[]) => void;
   addKnowledgePoint: (item: KnowledgePoint) => void;
@@ -39,6 +40,19 @@ export const useBrainCueStore = create<BrainCueState>((set) => ({
     set((state) => ({ subjects: [...state.subjects, subject] })),
   updateSubject: (id, patch) =>
     set((state) => ({ subjects: patchById(state.subjects, id, patch) })),
+  /**
+   * Mirrors the cascade in `schema.sql`: dropping a subject in the database
+   * also drops its notes and drills, so the local copies go with it instead of
+   * waiting for the next full reload.
+   */
+  removeSubject: (id) =>
+    set((state) => ({
+      subjects: state.subjects.filter((subject) => subject.id !== id),
+      knowledgePoints: state.knowledgePoints.filter(
+        (item) => item.subjectId !== id,
+      ),
+      exercises: state.exercises.filter((item) => item.subjectId !== id),
+    })),
 
   setKnowledgePoints: (knowledgePoints) => set({ knowledgePoints }),
   addKnowledgePoint: (item) =>
