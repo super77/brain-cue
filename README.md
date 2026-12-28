@@ -357,12 +357,17 @@ the policy check in Step 1 after any schema change, and never ship
 
 ## Knowledge base manager
 
-The header has a **Manage** item next to the section links. It swaps the
-overview for a manager that reads and writes the live tables; the section links
-switch back. Nothing is hidden behind a router, so the site stays one static
-document.
+The header has three destinations and no router: **Sign in** opens the account
+screen, **Manage** the manager, and the section links switch back to the overview.
+The site stays one static document, so views are local state, not URLs.
 
-What it does today:
+The account screen is a view of its own rather than a block inside the manager, so
+the form appears exactly where the link promises. It also shows a "already signed
+in" card (with a jump to the manager) when this browser holds a session, and the
+setup notice when the build carries no Supabase config. The manager, when nobody
+is signed in, shows a one-line prompt that sends you back there.
+
+What the manager does today:
 
 - lists every knowledge point of the signed-in account, newest first
 - creates one, edits it, deletes it — one note open in the editor at a time
@@ -373,7 +378,8 @@ How the first run goes:
 
 1. Run `supabase/schema.sql` in the project (step 1 below).
 2. Build or run with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
-3. Open **Manage → 第一次用？创建账号**, confirm the email, then sign in.
+3. Open **Sign in → 第一次用？创建账号**, confirm the email, then sign in — the
+   manager opens by itself once the session is live.
 4. Press **写入四个示例科目**, then write the first note.
 
 Two things worth knowing:
