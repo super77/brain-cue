@@ -34,6 +34,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
+    # The Supabase values are environment secrets, so the job has to name the
+    # environment it reads them from: `main` builds against prod, everything else
+    # against uat. An environment secret wins over a repository secret of the same
+    # name, so both placements can coexist while you move them.
+    #
+    # `prod` also carries a required-reviewer rule, which means a push to main
+    # waits for an approval before it can even build. Remove that rule if a main
+    # deploy should run unattended.
+    environment: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -56,20 +66,21 @@ jobs:
         run: npm ci --no-audit --no-fund
 
       - name: Check Supabase config presence
-        # No `environment:` on this job, so only repository-level secrets resolve
-        # here. An empty value still builds a working site, just with no backend,
-        # which is easy to misread as a broken deploy later.
+        # The values come from the environment named above (prod on main, uat
+        # elsewhere). An empty value still builds a working site, just with no
+        # backend, which is easy to misread as a broken deploy later.
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          TARGET: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
         run: |
           missing=""
           [ -n "$VITE_SUPABASE_URL" ] || missing="VITE_SUPABASE_URL "
           [ -n "$VITE_SUPABASE_ANON_KEY" ] || missing="${missing}VITE_SUPABASE_ANON_KEY"
           if [ -n "$missing" ]; then
-            echo "::warning title=Supabase config missing::Not visible to the Build job: $missing. Repository-level secrets are required here (this job declares no environment). The site will publish without a backend."
+            echo "::warning title=Supabase config missing::Not visible to the Build job: $missing. They must exist as secrets in the '$TARGET' environment (or at repository level). The site will publish without a backend."
           else
-            echo "Supabase config: both values present"
+            echo "Supabase config from '$TARGET': both values present"
           fi
 
       - name: Type check and build
