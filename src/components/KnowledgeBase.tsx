@@ -45,6 +45,10 @@ export default function KnowledgeBase({
                   <h3 className="bc-knowledge__title">{item.title}</h3>
                   <p className="bc-knowledge__content">{item.content}</p>
 
+                  {item.source ? (
+                    <p className="bc-knowledge__source">{item.source}</p>
+                  ) : null}
+
                   <ul className="bc-knowledge__tags">
                     {item.tags.map((tag) => (
                       <li key={tag}>{tag}</li>
