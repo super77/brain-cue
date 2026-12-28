@@ -1,0 +1,139 @@
+name: Apply schema to Supabase
+
+# Why this is separate from the Pages deploy:
+#   - a branch preview under deploy/** must not migrate the production database
+#   - a CSS or copy fix must not trigger DDL
+#   - a failed migration must not block publishing an unrelated site change
+# It therefore runs only when `supabase/**` changes, or by hand with an explicit
+# environment.
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/db.yml'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Supabase environment to migrate
+        type: choice
+        options:
+          - uat
+          - prod
+        default: uat
+
+permissions:
+  contents: read
+
+# Two migrations must never interleave; a queued run is fine, a cancelled one is not.
+concurrency:
+  group: db-${{ github.event.inputs.target || 'prod' }}
+  cancel-in-progress: false
+
+jobs:
+  migrate:
+    name: Migrate ${{ github.event.inputs.target || 'prod' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # Environment-scoped secrets live here: `uat` and `prod` each hold their own
+    # SUPABASE_DB_URL. Put required reviewers on `prod` so production DDL waits
+    # for a human instead of shipping on a merge.
+    environment: ${{ github.event.inputs.target || 'prod' }}
+
+    env:
+      TARGET: ${{ github.event.inputs.target || 'prod' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show client version
+        run: psql --version
+
+      - name: Apply schema
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::warning title=Schema skipped::No SUPABASE_DB_URL in the '$TARGET' environment, so nothing was migrated."
+            {
+              echo "### Schema skipped"
+              echo ""
+              echo "Environment \`$TARGET\` has no \`SUPABASE_DB_URL\` secret, so the database was left untouched."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # Every statement in schema.sql is idempotent (create ... if not exists,
+          # drop trigger/policy if exists), so re-running is safe. Single
+          # transaction keeps a mid-file failure from leaving half a schema.
+          psql "$SUPABASE_DB_URL" \
+            --single-transaction \
+            --set ON_ERROR_STOP=on \
+            --file supabase/schema.sql
+
+      - name: Verify tables, RLS and policies
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            exit 0
+          fi
+
+          q() { psql "$SUPABASE_DB_URL" --set ON_ERROR_STOP=on -tA -c "$1"; }
+
+          missing=$(q "
+            select coalesce(string_agg(t, ', '), '')
+              from (values ('subjects'), ('knowledge_points'), ('exercises')) as v(t)
+             where not exists (
+               select 1 from pg_class c
+                where c.relnamespace = 'public'::regnamespace
+                  and c.relkind = 'r'
+                  and c.relname = v.t)")
+
+          if [ -n "$missing" ]; then
+            echo "::error title=Schema incomplete::Missing tables: $missing"
+            exit 1
+          fi
+
+          # A table without RLS, or with RLS but no policy, would be readable by
+          # anyone holding the anon key. Treat that as a failed migration.
+          weak=$(q "
+            select coalesce(string_agg(c.relname, ', '), '')
+              from pg_class c
+             where c.relnamespace = 'public'::regnamespace
+               and c.relkind = 'r'
+               and c.relname in ('subjects', 'knowledge_points', 'exercises')
+               and (c.relrowsecurity = false
+                 or not exists (
+                   select 1 from pg_policies p
+                    where p.schemaname = 'public'
+                      and p.tablename = c.relname))")
+
+          if [ -n "$weak" ]; then
+            echo "::error title=RLS gap::No RLS or no policy on: $weak"
+            exit 1
+          fi
+
+          {
+            echo "### Schema applied to \`$TARGET\`"
+            echo ""
+            echo "| Table | RLS | Policies |"
+            echo "| --- | --- | --- |"
+            q "
+              select '| ' || c.relname
+                  || ' | ' || c.relrowsecurity
+                  || ' | ' || (select count(*) from pg_policies p
+                                where p.schemaname = 'public'
+                                  and p.tablename = c.relname)
+                  || ' |'
+                from pg_class c
+               where c.relnamespace = 'public'::regnamespace
+                 and c.relkind = 'r'
+                 and c.relname in ('subjects', 'knowledge_points', 'exercises')
+               order by c.relname"
+            echo ""
+            echo "Commit: \`${GITHUB_SHA:0:7}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
