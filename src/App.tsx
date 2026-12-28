@@ -83,6 +83,7 @@ export default function App() {
             subjects={subjects}
             countsBySubject={countsBySubject}
             hint={emptyHint(status, 'subjects')}
+            today={today}
           />
           <KnowledgeBase
             items={notes}

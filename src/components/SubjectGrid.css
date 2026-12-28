@@ -55,6 +55,44 @@
   letter-spacing: 0.08em;
 }
 
+/* Countdown to the exam, when one is scheduled. */
+.bc-subject-card__exam {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--bc-line);
+}
+
+.bc-subject-card__countdown {
+  display: block;
+  color: var(--bc-navy);
+  font-size: 44px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.bc-subject-card__countdown small {
+  margin-left: 10px;
+  color: var(--bc-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+}
+
+.bc-subject-card__exam-date {
+  display: block;
+  margin-top: 10px;
+  color: var(--bc-text-muted);
+  font-size: 12.5px;
+  letter-spacing: 0.06em;
+}
+
+/* An exam already sat keeps the row, but stops shouting. */
+.bc-subject-card__exam--past .bc-subject-card__countdown {
+  color: var(--bc-text-muted);
+  font-size: 32px;
+}
+
 .bc-subject-card__summary {
   flex: 1;
   margin-top: 16px;
