@@ -198,18 +198,23 @@ copy or CSS push costs nothing and never touches the database.
 | Situation | Schema step |
 | --- | --- |
 | Push to `main` or `deploy/**` whose commit range touches `supabase/` | runs |
-| Push whose commit range touches nothing under `supabase/` | **skipped** (`changed=false`) |
+| Push whose commit range touches nothing under `supabase/` | **skipped**, no warning — nothing to do |
 | Manual dispatch (**Run workflow**) | runs — asking for a deploy is asking for the schema |
-| First push to a branch (`before` is all zeros, nothing to compare) | runs |
-| `git diff` between `before` and `after` fails | runs, plus a warning annotation |
+| First push to a branch (`before` is all zeros, nothing to compare) | **skipped** + warning |
+| `git diff` between `before` and `after` fails | **skipped** + warning |
 
 The comparison is `git diff --name-only "$before" "$after" -- supabase/`, which is
 why the job checks out with `fetch-depth: 0`; a shallow clone cannot see the
-previous commit and would silently skip a needed migration. Silent skips are the
-failure mode to avoid, so every uncertain case resolves to *run*, and running twice
-is harmless because `schema.sql` is idempotent throughout (`create table if not
-exists`, `add column if not exists`, `create index if not exists`, `drop trigger /
-policy if exists` before creating).
+previous commit and would skip a needed migration.
+
+**When the answer is unknown, it does not run.** An unintended DDL run is not
+undoable and can hit the wrong project; a missed one costs a single manual
+dispatch. So both uncertain branches emit a warning annotation naming the reason
+and the fix ("dispatch the workflow by hand if this run did need the schema"),
+rather than guessing. Running deliberately is still idempotent throughout
+(`create table if not exists`, `add column if not exists`, `create index if not
+exists`, `drop trigger / policy if exists` before creating), so a manual run on a
+branch whose schema was already applied is harmless.
 
 **Which database**
 
