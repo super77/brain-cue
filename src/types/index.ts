@@ -71,12 +71,6 @@ export interface Exercise {
   updatedAt: string;
 }
 
-/** A headline figure shown in the workspace statistics band. */
-export interface WorkspaceStat {
-  value: string;
-  label: string;
-}
-
 /** Minimal shape of the signed-in account. */
 export interface AppUser {
   id: string;
