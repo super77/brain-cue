@@ -25,17 +25,9 @@ export default function SubjectGrid({
               One workspace for every exam on your list.
             </h2>
             <p className="bc-section__lead">
-              Subjects stay separate so revision never mixes algorithms with
-              tone pairs. Each one keeps its own notes, drills and schedule.
+              Each subject keeps its own notes, drills and schedule.
             </p>
           </div>
-
-          <a className="bc-link bc-subjects__all" href="#knowledge">
-            View all subjects
-            <span className="bc-link__arrow" aria-hidden="true">
-              →
-            </span>
-          </a>
         </div>
 
         <ul className="bc-subjects__grid">

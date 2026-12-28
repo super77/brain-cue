@@ -38,18 +38,7 @@ export default function ReviewQueue({ items, subjects }: ReviewQueueProps) {
             <h2 className="bc-section__title" id="review-title">
               Picked up where you left off.
             </h2>
-            <p className="bc-section__lead">
-              Everything below is overdue or due in the next few days. Clear the
-              list, then the next dates are set automatically.
-            </p>
           </div>
-
-          <a className="bc-link bc-review__all" href="#knowledge">
-            Full queue
-            <span className="bc-link__arrow" aria-hidden="true">
-              →
-            </span>
-          </a>
         </div>
 
         <ul className="bc-review__list">

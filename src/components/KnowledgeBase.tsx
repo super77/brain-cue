@@ -19,8 +19,8 @@ export default function KnowledgeBase({ items, subjects }: KnowledgeBaseProps) {
             Notes written the day you met them.
           </h2>
           <p className="bc-section__lead">
-            Each note keeps its own tags and drills, so a rule learned once stays
-            searchable instead of sinking to the bottom of a draft folder.
+            A rule learned once stays findable instead of sinking to the bottom of
+            a draft folder.
           </p>
         </div>
 
