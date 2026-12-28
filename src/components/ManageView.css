@@ -544,6 +544,135 @@
   line-height: 1.6;
 }
 
+/* Subjects ----------------------------------------------------------------- */
+
+.bc-subjects {
+  margin-bottom: 24px;
+  padding: 24px;
+  background-color: #ffffff;
+  border: 1px solid var(--bc-line);
+  border-radius: var(--bc-radius-md);
+}
+
+.bc-subjects__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--bc-line);
+}
+
+.bc-subjects__title {
+  color: var(--bc-navy);
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.bc-subjects__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bc-subjects__chip {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 150px;
+  padding: 11px 14px 11px 17px;
+  background-color: #ffffff;
+  border: 1px solid var(--bc-line);
+  border-radius: var(--bc-radius-sm);
+  text-align: left;
+  transition: background-color 0.18s var(--bc-ease),
+    border-color 0.18s var(--bc-ease);
+}
+
+/* The colour bar sits on the left edge, the same accent the cards carry. */
+.bc-subjects__bar {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: -1px;
+  width: 3px;
+  border-radius: var(--bc-radius-sm) 0 0 var(--bc-radius-sm);
+}
+
+.bc-subjects__chip:hover {
+  background-color: var(--bc-bg-soft);
+}
+
+.bc-subjects__chip--active {
+  border-color: var(--bc-blue);
+  background-color: var(--bc-bg-soft);
+}
+
+.bc-subjects__name {
+  color: var(--bc-navy);
+  font-size: 14px;
+}
+
+.bc-subjects__zh {
+  color: var(--bc-text-muted);
+  font-size: 11.5px;
+}
+
+.bc-subjects__count {
+  margin-top: 4px;
+  color: var(--bc-text-muted);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+
+.bc-subjects__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--bc-line);
+}
+
+.bc-subjects__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+
+.bc-subjects__swatches {
+  display: flex;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.bc-subjects__swatch {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--bc-radius-sm);
+  transition: box-shadow 0.18s var(--bc-ease);
+}
+
+.bc-subjects__swatch--on {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 3px var(--bc-navy);
+}
+
+.bc-subjects__actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.bc-subjects__actions .bc-manage__danger {
+  margin-right: auto;
+}
+
 /* Responsive --------------------------------------------------------------- */
 
 @media (max-width: 960px) {
@@ -567,6 +696,28 @@
 
   .bc-manage__list-items {
     max-height: 320px;
+  }
+
+  /* Subject chips wrap to one per row, form fields stack. */
+  .bc-subjects {
+    padding: 20px;
+  }
+
+  .bc-subjects__list {
+    flex-direction: column;
+  }
+
+  .bc-subjects__chip {
+    width: 100%;
+  }
+
+  .bc-subjects__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bc-subjects__actions {
+    flex-wrap: wrap;
+    gap: 12px;
   }
 
   /* On a phone the counter and the action row must stack, not squeeze. */
