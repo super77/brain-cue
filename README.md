@@ -127,16 +127,30 @@ merge into `main`; `main` is the only branch that deploys.
 
 ## Step 4 — Add the build secrets
 
-**Settings → Secrets and variables → Actions → New repository secret**, twice:
+These are **environment secrets**, not repository secrets, because the manager may
+later point `uat` and `prod` at different Supabase projects.
+
+**Settings → Environments → `uat` → Environment secrets → Add secret**, twice:
 
 | Name | Value |
 | --- | --- |
 | `VITE_SUPABASE_URL` | the project URL from Step 1 |
 | `VITE_SUPABASE_ANON_KEY` | the anon key from Step 1 |
 
-`.github/workflows/deploy.yml` injects them at build time. They are not runtime
-secrets — anything Vite inlines is shipped in the JavaScript, which is exactly why
-the RLS check in Step 1 matters.
+Repeat in `prod` (or skip it while only one project exists — but then a push to
+`main` builds without a backend).
+
+The `build` job declares `environment: ${{ github.ref_name == 'main' && 'prod' ||
+'uat' }}`, which is what makes an environment secret visible to it: without that
+line only repository-level secrets resolve. An environment secret wins over a
+repository secret of the same name, so both can coexist while you move them.
+
+Careful with the approval rule: `prod` carrying required reviewers means a push to
+`main` pauses before the build. Remove that rule if a main deploy should be
+unattended.
+
+They are not runtime secrets — anything Vite inlines ships in the JavaScript, which
+is exactly why the RLS check in Step 1 matters.
 
 ## Step 5 — Point Pages at Actions
 
