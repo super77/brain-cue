@@ -104,28 +104,37 @@ jobs:
         run: |
           ZERO=0000000000000000000000000000000000000000
 
-          mark() {
+          run() {
             echo "changed=true" >> "$GITHUB_OUTPUT"
             echo "reason=$1" >> "$GITHUB_OUTPUT"
             echo "schema step: run ($1)"
           }
 
+          # Anything uncertain skips the migration and says so loudly. A missed
+          # DDL run is one manual click away; an unintended DDL run is not
+          # undoable and may hit the wrong project.
+          skip() {
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "reason=$1" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Schema skipped::$1. Nothing was migrated; dispatch the workflow by hand if this run did need the schema."
+            echo "schema step: skip ($1)"
+          }
+
           # A manual run is an explicit request, so it always migrates.
           if [ "$EVENT" = "workflow_dispatch" ]; then
-            mark "manual run"
+            run "manual run"
             exit 0
           fi
 
           # First push to a branch has no previous commit to compare against.
           if [ -z "$BEFORE" ] || [ "$BEFORE" = "$ZERO" ]; then
-            mark "no previous commit to compare"
+            skip "No previous commit to compare"
             exit 0
           fi
 
-          # Failing to compare must not silently skip a needed migration.
+          # A diff that cannot be computed is an unknown, not a change.
           if ! touched=$(git diff --name-only "$BEFORE" "$AFTER" -- supabase/ 2>&1); then
-            echo "::warning title=Change detection failed::Could not diff $BEFORE..$AFTER, so the schema step runs anyway."
-            mark "diff unavailable"
+            skip "Could not diff $BEFORE..$AFTER"
             exit 0
           fi
 
