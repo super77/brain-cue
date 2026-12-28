@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { KnowledgePoint } from '../types';
+import type { KnowledgePoint, Subject } from '../types';
 import { isSupabaseConfigured } from '../lib/supabase';
 import {
   readSessionUser,
@@ -14,7 +14,14 @@ import {
   updateKnowledgePoint as updateKnowledgePointRecord,
   type KnowledgePointInput,
 } from '../data/knowledgeRepository';
-import { listSubjects, seedStarterSubjects } from '../data/subjectRepository';
+import {
+  createSubject,
+  deleteSubject,
+  listSubjects,
+  seedStarterSubjects,
+  updateSubject as updateSubjectRecord,
+  type SubjectInput,
+} from '../data/subjectRepository';
 import {
   countExercisesByKnowledgePoint,
   createExercises,
@@ -23,10 +30,17 @@ import {
 import { useBrainCueStore } from '../store/useBrainCueStore';
 import type { GeneratedExercise } from '../lib/exerciseGenerator';
 import SetupNotice from './manage/SetupNotice';
+import SubjectStrip from './manage/SubjectStrip';
 import KnowledgeList from './manage/KnowledgeList';
 import KnowledgeEditor from './manage/KnowledgeEditor';
 import ExerciseDraftPanel from './manage/ExerciseDraftPanel';
 import { EMPTY_DRAFT, parseTags, type KnowledgeDraft } from './manage/draft';
+import {
+  EMPTY_SUBJECT_DRAFT,
+  draftFromSubject,
+  validateSubjectDraft,
+  type SubjectDraft,
+} from './manage/subjectDraft';
 import './ManageView.css';
 
 interface Notice {
@@ -44,6 +58,9 @@ export default function ManageView({ onRequestSignIn }: ManageViewProps) {
     subjects,
     knowledgePoints,
     setSubjects,
+    addSubject,
+    updateSubject,
+    removeSubject,
     setKnowledgePoints,
     addKnowledgePoint,
     updateKnowledgePoint,
@@ -56,6 +73,8 @@ export default function ManageView({ onRequestSignIn }: ManageViewProps) {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<KnowledgeDraft>(EMPTY_DRAFT);
+  const [subjectDraft, setSubjectDraft] = useState<SubjectDraft | null>(null);
+  const [subjectBusy, setSubjectBusy] = useState(false);
   const [drillBusy, setDrillBusy] = useState(false);
   const [drillCounts, setDrillCounts] = useState<Record<string, number>>({});
 
@@ -77,6 +96,15 @@ export default function ManageView({ onRequestSignIn }: ManageViewProps) {
     }
     return [...pool];
   }, [knowledgePoints, selectedId]);
+
+  /** Notes filed under each subject, counted for the chips in the strip. */
+  const pointCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of knowledgePoints) {
+      counts[item.subjectId] = (counts[item.subjectId] ?? 0) + 1;
+    }
+    return counts;
+  }, [knowledgePoints]);
 
   /** Loads both tables for the signed-in user. */
   const refresh = useCallback(async () => {
@@ -267,8 +295,103 @@ export default function ManageView({ onRequestSignIn }: ManageViewProps) {
     }
   }
 
-  async function handleSignOut() {
+  function startNewSubject() {
+    setSubjectDraft({ ...EMPTY_SUBJECT_DRAFT });
+    setNotice(null);
+  }
+
+  function editSubject(subject: Subject) {
+    setSubjectDraft(draftFromSubject(subject));
+    setNotice(null);
+  }
+
+  async function handleSaveSubject() {
+    if (!subjectDraft) {
+      return;
+    }
+
+    const invalid = validateSubjectDraft(subjectDraft);
+    if (invalid) {
+      setNotice({ tone: 'error', text: invalid });
+      return;
+    }
+
+    const input: SubjectInput = {
+      name: subjectDraft.name.trim(),
+      nameZh: subjectDraft.nameZh.trim(),
+      summary: subjectDraft.summary.trim(),
+      accent: subjectDraft.accent,
+    };
+
+    setSubjectBusy(true);
     try {
+      if (subjectDraft.id) {
+        const saved = await updateSubjectRecord(subjectDraft.id, input);
+        updateSubject(saved.id, saved);
+        setNotice({ tone: 'success', text: '已保存科目修改。' });
+      } else {
+        const created = await createSubject(input);
+        addSubject(created);
+        setDraft((current) => ({
+          ...current,
+          subjectId: current.subjectId || created.id,
+        }));
+        setNotice({ tone: 'success', text: `已新建科目「${created.name}」。` });
+      }
+      setSubjectDraft(null);
+    } catch (error) {
+      setNotice({ tone: 'error', text: '保存科目失败：' + describe(error) });
+    } finally {
+      setSubjectBusy(false);
+    }
+  }
+
+  async function handleDeleteSubject() {
+    const subjectId = subjectDraft?.id;
+    const subject = subjects.find((item) => item.id === subjectId);
+
+    if (!subjectId || !subject) {
+      return;
+    }
+
+    // The database cascades, so spell out what goes with the subject first.
+    const notes = knowledgePoints.filter((item) => item.subjectId === subjectId);
+    const drills = notes.reduce(
+      (total, item) => total + (drillCounts[item.id] ?? 0),
+      0,
+    );
+
+    const consequence =
+      notes.length === 0
+        ? '这个科目下还没有笔记。'
+        : `它下面的 ${notes.length} 条笔记${drills > 0 ? `和 ${drills} 道题` : ''}会一起删掉。`;
+
+    const confirmed = window.confirm(
+      `删除科目「${subject.name}」？${consequence}此操作不可撤销。`,
+    );
+    if (!confirmed) {
+      return;
+    }
+
+    setSubjectBusy(true);
+    try {
+      await deleteSubject(subjectId);
+      removeSubject(subjectId);
+      setSubjectDraft(null);
+
+      // Anything that pointed at the deleted row moves to a live subject.
+      const remaining = subjects.filter((item) => item.id !== subjectId);
+      setSelectedId(null);
+      setDraft({ ...EMPTY_DRAFT, subjectId: remaining[0]?.id ?? '' });
+      setNotice({ tone: 'success', text: `已删除科目「${subject.name}」。` });
+    } catch (error) {
+      setNotice({ tone: 'error', text: '删除科目失败：' + describe(error) });
+    } finally {
+      setSubjectBusy(false);
+    }
+  }
+
+  async function handleSignOut() {    try {
       await signOut();
       setNotice({ tone: 'info', text: '已退出登录。' });
     } catch (error) {
@@ -327,6 +450,19 @@ export default function ManageView({ onRequestSignIn }: ManageViewProps) {
                 退出登录
               </button>
             </div>
+
+            <SubjectStrip
+              subjects={subjects}
+              pointCounts={pointCounts}
+              draft={subjectDraft}
+              busy={subjectBusy}
+              onNew={startNewSubject}
+              onEdit={editSubject}
+              onChange={setSubjectDraft}
+              onCancel={() => setSubjectDraft(null)}
+              onSave={handleSaveSubject}
+              onDelete={handleDeleteSubject}
+            />
 
             <div className="bc-manage__grid">
               <KnowledgeList
