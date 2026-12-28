@@ -33,7 +33,7 @@ export default function SubjectGrid({
         <ul className="bc-subjects__grid">
           {subjects.map((subject, index) => (
             <li key={subject.id}>
-              <a className="bc-subject-card" href={`#subject-${subject.id}`}>
+              <div className="bc-subject-card">
                 <span
                   className="bc-subject-card__accent"
                   style={{ backgroundColor: subject.accent }}
@@ -49,16 +49,10 @@ export default function SubjectGrid({
 
                 <p className="bc-subject-card__summary">{subject.summary}</p>
 
-                <span className="bc-subject-card__footer">
-                  <span className="bc-subject-card__count">
-                    {formatCount(countsBySubject[subject.id] ?? 0)}
-                  </span>
-                  <span className="bc-subject-card__go">
-                    Explore
-                    <span aria-hidden="true">→</span>
-                  </span>
+                <span className="bc-subject-card__count">
+                  {formatCount(countsBySubject[subject.id] ?? 0)}
                 </span>
-              </a>
+              </div>
             </li>
           ))}
         </ul>

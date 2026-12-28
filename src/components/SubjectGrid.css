@@ -23,14 +23,6 @@
   background-color: #ffffff;
   border: 1px solid var(--bc-line);
   border-radius: var(--bc-radius-md);
-  transition: border-color 0.22s var(--bc-ease),
-    transform 0.22s var(--bc-ease), box-shadow 0.22s var(--bc-ease);
-}
-
-.bc-subject-card:hover {
-  border-color: var(--bc-blue);
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px -18px rgba(0, 38, 62, 0.55);
 }
 
 /* Thin colour rule on top, mirroring the corporate card treatment. */
@@ -71,36 +63,17 @@
   line-height: 1.65;
 }
 
-.bc-subject-card__footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+.bc-subject-card__count {
   margin-top: 26px;
   padding-top: 18px;
   border-top: 1px solid var(--bc-bg-muted);
-}
-
-.bc-subject-card__count {
   color: var(--bc-text-muted);
   font-size: 13px;
   letter-spacing: 0.04em;
 }
 
-.bc-subject-card__go {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--bc-blue);
-  font-size: 13px;
-  font-weight: 600;
-}
-
 @media (max-width: 900px) {
   .bc-subjects__head {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 20px;
     margin-bottom: 40px;
   }
 

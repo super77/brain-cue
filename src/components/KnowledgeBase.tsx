@@ -41,13 +41,6 @@ export default function KnowledgeBase({ items, subjects }: KnowledgeBaseProps) {
                     <li key={tag}>{tag}</li>
                   ))}
                 </ul>
-
-                <a className="bc-link bc-knowledge__link" href={`#note-${item.id}`}>
-                  Open note
-                  <span className="bc-link__arrow" aria-hidden="true">
-                    →
-                  </span>
-                </a>
               </li>
             );
           })}

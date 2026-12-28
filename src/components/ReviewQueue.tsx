@@ -46,7 +46,7 @@ export default function ReviewQueue({ items, subjects }: ReviewQueueProps) {
             const subject = subjects.find((s) => s.id === item.subjectId);
             return (
               <li key={item.id}>
-                <a className="bc-review__row" href={`#exercise-${item.id}`}>
+                <div className="bc-review__row">
                   <span className="bc-review__kind">{item.kind}</span>
 
                   <span className="bc-review__body">
@@ -62,11 +62,7 @@ export default function ReviewQueue({ items, subjects }: ReviewQueueProps) {
                   >
                     {STATUS_LABEL[item.status]}
                   </span>
-
-                  <span className="bc-review__arrow" aria-hidden="true">
-                    →
-                  </span>
-                </a>
+                </div>
               </li>
             );
           })}
