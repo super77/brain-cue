@@ -99,13 +99,12 @@ jobs:
           path: ./dist
 
   # The schema rides along with the deploy, but only when this run actually
-  # shipped a change under supabase/. A copy fix must not run DDL, and a preview
-  # branch must not migrate production; the target environment follows the branch.
+  # shipped a change under supabase/. A copy fix must not run DDL.
   #
-  # Detection is a separate job from the migration on purpose: `prod` carries a
-  # required-reviewer rule, and an environment gate holds the whole job. Keeping
-  # detection outside it means a push that touches no schema never asks anyone to
-  # approve a migration that would not have run anyway.
+  # Detection is a separate job from the migration on purpose: the migration sits
+  # in an environment, and an environment gate holds the whole job (and with it
+  # the publish, which needs it). Keeping detection outside means a push that
+  # touches no schema never waits on one.
   schema:
     name: Schema check
     runs-on: ubuntu-latest
@@ -174,11 +173,13 @@ jobs:
             echo "schema step: skip (supabase/ untouched)"
           fi
 
-  # Only reached when detection said yes. main is production; a deploy/**
-  # preview migrates uat instead. If an environment does not exist yet, GitHub
-  # creates it on first use and a repository-level SUPABASE_DB_URL still
-  # resolves. `prod` may hold a required-reviewer rule, which is why it sits
-  # here and not on the detection job.
+  # Only reached when detection said yes.
+  #
+  # Testing phase: one Supabase project, so this always migrates `uat`. `prod` is
+  # deliberately not used -- it carries a required-reviewer rule, which would park
+  # every run (and with it the publish) until someone clicked Approve. Once the
+  # uat and prod projects are actually separate, restore the per-branch mapping:
+  #   environment: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
   schema-apply:
     name: Schema apply
     needs: schema
@@ -186,10 +187,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
-    environment: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
+    environment: uat
 
     env:
-      TARGET: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
+      TARGET: uat
 
     steps:
       - name: Checkout
