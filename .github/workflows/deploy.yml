@@ -41,9 +41,31 @@ jobs:
 
       - name: Configure Pages
         uses: actions/configure-pages@v5
+        with:
+          # Creates the Pages site on first run if it does not exist yet. Where
+          # the token lacks the admin rights for that, set the publishing source
+          # by hand instead: Settings -> Pages -> Source: GitHub Actions.
+          enablement: true
 
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
+
+      - name: Check Supabase config presence
+        # No `environment:` on this job, so only repository-level secrets resolve
+        # here. An empty value still builds a working site, just with no backend,
+        # which is easy to misread as a broken deploy later.
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          missing=""
+          [ -n "$VITE_SUPABASE_URL" ] || missing="VITE_SUPABASE_URL "
+          [ -n "$VITE_SUPABASE_ANON_KEY" ] || missing="${missing}VITE_SUPABASE_ANON_KEY"
+          if [ -n "$missing" ]; then
+            echo "::warning title=Supabase config missing::Not visible to the Build job: $missing. Repository-level secrets are required here (this job declares no environment). The site will publish without a backend."
+          else
+            echo "Supabase config: both values present"
+          fi
 
       - name: Type check and build
         run: npm run build
