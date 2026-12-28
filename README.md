@@ -338,9 +338,10 @@ browser. Generated rows would just use `source = 'llm'` and the same insert path
 
 ## Current status
 
-- Overview complete: hero, subject grid, knowledge base, review queue,
-  statistics band, closing action, footer — all fed by
-  `src/data/demoContent.ts`.
+- Overview complete: hero, subject grid, knowledge base, review queue, footer —
+  four sections, all fed by `src/data/demoContent.ts`. Trimmed on 2026-12-28:
+  the duplicate stats band and closing banner are gone, and every link points at
+  an anchor that actually exists.
 - Manager complete for knowledge points: list, create, update, delete, plus
   subject seeding, all through `src/data/*Repository.ts` and the strict
   `KnowledgePoint` domain type.
