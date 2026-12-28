@@ -119,6 +119,10 @@
     font-size: 16px;
   }
 
+  .bc-hero__actions {
+    gap: 16px;
+  }
+
   .bc-hero__meta {
     gap: 28px;
   }

@@ -115,4 +115,11 @@
   .bc-header__signin {
     display: none;
   }
+
+  /* Brand + button + gutters overflowed 390px before this. */
+  .bc-header__actions .bc-btn {
+    padding: 10px 14px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
 }
