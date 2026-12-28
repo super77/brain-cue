@@ -96,18 +96,17 @@ jobs:
   # The schema rides along with the deploy, but only when this run actually
   # shipped a change under supabase/. A copy fix must not run DDL, and a preview
   # branch must not migrate production; the target environment follows the branch.
+  #
+  # Detection is a separate job from the migration on purpose: `prod` carries a
+  # required-reviewer rule, and an environment gate holds the whole job. Keeping
+  # detection outside it means a push that touches no schema never asks anyone to
+  # approve a migration that would not have run anyway.
   schema:
-    name: Schema
+    name: Schema check
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-
-    # main is production; any deploy/** preview migrates uat instead. If an
-    # environment does not exist yet, GitHub creates it on first use and a
-    # repository-level SUPABASE_DB_URL still resolves.
-    environment: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
-
-    env:
-      TARGET: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.detect.outputs.changed }}
 
     steps:
       - name: Checkout
@@ -170,8 +169,28 @@ jobs:
             echo "schema step: skip (supabase/ untouched)"
           fi
 
+  # Only reached when detection said yes. main is production; a deploy/**
+  # preview migrates uat instead. If an environment does not exist yet, GitHub
+  # creates it on first use and a repository-level SUPABASE_DB_URL still
+  # resolves. `prod` may hold a required-reviewer rule, which is why it sits
+  # here and not on the detection job.
+  schema-apply:
+    name: Schema apply
+    needs: schema
+    if: needs.schema.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    environment: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
+
+    env:
+      TARGET: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Apply schema
-        if: steps.detect.outputs.changed == 'true'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
@@ -193,7 +212,6 @@ jobs:
             --file supabase/schema.sql
 
       - name: Verify tables, RLS and policies
-        if: steps.detect.outputs.changed == 'true'
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
@@ -256,7 +274,16 @@ jobs:
 
   deploy:
     name: Deploy
-    needs: [build, schema]
+    needs: [build, schema, schema-apply]
+    # `always()` is needed because a skipped `schema-apply` (the common case, no
+    # schema change) would otherwise skip the publish too. The explicit results
+    # restore what `always()` drops: a failed build, a failed detection or a
+    # failed/rejected migration never publishes.
+    if: |
+      always()
+      && needs.build.result == 'success'
+      && needs.schema.result == 'success'
+      && (needs.schema-apply.result == 'success' || needs.schema-apply.result == 'skipped')
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
