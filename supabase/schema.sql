@@ -121,3 +121,27 @@ create policy "exercises are private"
   on public.exercises for all
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- Privileges ----------------------------------------------------------------
+-- Row Level Security decides *which rows* a request may touch; it does not grant
+-- the request the right to touch the table at all. PostgREST therefore answers
+-- "permission denied for table exercises" (SQLSTATE 42501) when the API roles
+-- lack table privileges -- an empty result and a denied request are different
+-- failures, and only the first one means RLS is doing its job.
+--
+-- Stating the grants here rather than trusting the project's default privileges
+-- makes the file self-sufficient: a table created by the SQL editor user is not
+-- guaranteed to hand out access to anon/authenticated. GRANT is idempotent.
+grant usage on schema public to anon, authenticated;
+
+grant select, insert, update, delete
+  on public.subjects, public.knowledge_points, public.exercises
+  to authenticated;
+
+-- Anonymous visitors get read-only access; every policy is `auth.uid() =
+-- user_id`, so without a session they still see no rows.
+grant select
+  on public.subjects, public.knowledge_points, public.exercises
+  to anon;
+
+grant execute on function public.touch_updated_at() to anon, authenticated;
