@@ -13,6 +13,8 @@ export interface SubjectDraft {
   nameZh: string;
   summary: string;
   accent: string;
+  /** `YYYY-MM-DD` from the date input; an empty string means "not decided". */
+  examDate: string;
 }
 
 /**
@@ -33,6 +35,7 @@ export const EMPTY_SUBJECT_DRAFT: SubjectDraft = {
   nameZh: '',
   summary: '',
   accent: ACCENT_OPTIONS[0].value,
+  examDate: '',
 };
 
 export function draftFromSubject(subject: Subject): SubjectDraft {
@@ -42,6 +45,7 @@ export function draftFromSubject(subject: Subject): SubjectDraft {
     nameZh: subject.nameZh,
     summary: subject.summary,
     accent: subject.accent,
+    examDate: subject.examDate ?? '',
   };
 }
 

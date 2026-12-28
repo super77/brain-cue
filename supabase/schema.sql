@@ -17,6 +17,7 @@ create table if not exists public.subjects (
   name_zh     text not null default '',
   summary     text not null default '',
   accent      text not null default '#0473ea',
+  exam_date   date,
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
 );
@@ -65,6 +66,11 @@ alter table public.exercises
 -- note was written from memory and has no citation.
 alter table public.knowledge_points
   add column if not exists source text not null default '';
+
+-- The day the exam for a subject is sat. Null means none is scheduled yet, and
+-- the overview card then shows no countdown at all.
+alter table public.subjects
+  add column if not exists exam_date date;
 
 -- Indexes ------------------------------------------------------------------
 

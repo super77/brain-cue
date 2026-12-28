@@ -32,6 +32,8 @@ export interface Subject {
   summary: string;
   /** CSS colour token used for the card accent bar. */
   accent: string;
+  /** ISO date (`YYYY-MM-DD`) of the exam this subject is aimed at, or null. */
+  examDate: string | null;
   createdAt: string;
   updatedAt: string;
 }

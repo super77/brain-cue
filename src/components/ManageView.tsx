@@ -306,6 +306,7 @@ export default function ManageView({ onRequestSignIn }: ManageViewProps) {
       nameZh: subjectDraft.nameZh.trim(),
       summary: subjectDraft.summary.trim(),
       accent: subjectDraft.accent,
+      examDate: subjectDraft.examDate === '' ? null : subjectDraft.examDate,
     };
 
     setSubjectBusy(true);

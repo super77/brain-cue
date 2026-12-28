@@ -10,6 +10,7 @@ interface SubjectRow {
   name_zh: string;
   summary: string;
   accent: string;
+  exam_date: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -20,6 +21,8 @@ export interface SubjectInput {
   nameZh: string;
   summary: string;
   accent: string;
+  /** `YYYY-MM-DD`, or null when the exam date is not decided yet. */
+  examDate: string | null;
 }
 
 function toSubject(row: SubjectRow): Subject {
@@ -30,6 +33,7 @@ function toSubject(row: SubjectRow): Subject {
     nameZh: row.name_zh,
     summary: row.summary,
     accent: row.accent,
+    examDate: row.exam_date,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -60,6 +64,7 @@ export async function createSubject(input: SubjectInput): Promise<Subject> {
       name_zh: input.nameZh,
       summary: input.summary,
       accent: input.accent,
+      exam_date: input.examDate,
     })
     .select('*')
     .single();
@@ -82,6 +87,7 @@ export async function updateSubject(
       name_zh: input.nameZh,
       summary: input.summary,
       accent: input.accent,
+      exam_date: input.examDate,
     })
     .eq('id', id)
     .select('*')
