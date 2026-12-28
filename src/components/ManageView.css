@@ -357,12 +357,6 @@
   text-decoration: underline;
 }
 
-.bc-manage__inline-btn {
-  margin-left: 12px;
-  padding: 6px 12px;
-  font-size: 12px;
-}
-
 .bc-manage__empty {
   padding: 12px 0;
   color: var(--bc-text-muted);
