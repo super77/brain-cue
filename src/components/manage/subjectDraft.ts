@@ -16,8 +16,8 @@ export interface SubjectDraft {
 }
 
 /**
- * The five accents the cards support. Kept to a fixed set so every generated
- * card bar comes from the same palette as the stand-in demo subjects.
+ * The five accents a subject can carry. Kept to a fixed set so every card on
+ * the overview draws its accent bar from the same palette.
  */
 export const ACCENT_OPTIONS: { value: string; label: string }[] = [
   { value: '#0473ea', label: '银行蓝' },

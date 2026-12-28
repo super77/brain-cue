@@ -18,7 +18,6 @@ import {
   createSubject,
   deleteSubject,
   listSubjects,
-  seedStarterSubjects,
   updateSubject as updateSubjectRecord,
   type SubjectInput,
 } from '../data/subjectRepository';
@@ -279,22 +278,6 @@ export default function ManageView({ onRequestSignIn }: ManageViewProps) {
     }
   }
 
-  async function handleSeedSubjects() {    setBusy(true);
-    try {
-      const seeded = await seedStarterSubjects();
-      setSubjects(seeded);
-      setDraft((current) => ({
-        ...current,
-        subjectId: current.subjectId || (seeded[0]?.id ?? ''),
-      }));
-      setNotice({ tone: 'success', text: '已写入四个示例科目。' });
-    } catch (error) {
-      setNotice({ tone: 'error', text: '写入科目失败：' + describe(error) });
-    } finally {
-      setBusy(false);
-    }
-  }
-
   function startNewSubject() {
     setSubjectDraft({ ...EMPTY_SUBJECT_DRAFT });
     setNotice(null);
@@ -484,7 +467,6 @@ export default function ManageView({ onRequestSignIn }: ManageViewProps) {
                 onSave={handleSave}
                 onDelete={handleDelete}
                 onNew={startNew}
-                onSeedSubjects={handleSeedSubjects}
               />
             </div>
 

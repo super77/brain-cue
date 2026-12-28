@@ -1,5 +1,4 @@
 import type { Subject } from '../types';
-import { SUBJECTS } from './demoContent';
 import { requireUserId } from '../lib/auth';
 import { getSupabaseClient } from '../lib/supabase';
 
@@ -109,38 +108,4 @@ export async function deleteSubject(id: string): Promise<void> {
   if (error) {
     throw new Error(error.message);
   }
-}
-
-/**
- * Creates the four starter subjects when the account has none yet.
- *
- * Knowledge points need a subject to belong to, so a brand-new account has to
- * start somewhere; this is the only place the demo copy is written to the
- * database, and it only ever runs while the table is empty.
- */
-export async function seedStarterSubjects(): Promise<Subject[]> {
-  const existing = await listSubjects();
-  if (existing.length > 0) {
-    return existing;
-  }
-
-  const userId = await requireUserId();
-  const rows = SUBJECTS.map((subject) => ({
-    user_id: userId,
-    name: subject.name,
-    name_zh: subject.nameZh,
-    summary: subject.summary,
-    accent: subject.accent,
-  }));
-
-  const { data, error } = await getSupabaseClient()
-    .from('subjects')
-    .insert(rows)
-    .select('*');
-
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return (data as SubjectRow[]).map(toSubject);
 }

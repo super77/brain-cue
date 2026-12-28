@@ -10,7 +10,6 @@ interface KnowledgeEditorProps {
   onSave: () => void;
   onDelete: () => void;
   onNew: () => void;
-  onSeedSubjects: () => void;
 }
 
 /**
@@ -27,7 +26,6 @@ export default function KnowledgeEditor({
   onSave,
   onDelete,
   onNew,
-  onSeedSubjects,
 }: KnowledgeEditorProps) {
   const patch = (part: Partial<KnowledgeDraft>) =>
     onChange({ ...draft, ...part });
@@ -50,15 +48,7 @@ export default function KnowledgeEditor({
 
       {subjects.length === 0 ? (
         <p className="bc-manage__empty">
-          还没有科目。知识点必须挂在科目下，先写入示例科目：
-          <button
-            className="bc-btn bc-btn--primary bc-manage__inline-btn"
-            type="button"
-            onClick={onSeedSubjects}
-            disabled={busy}
-          >
-            写入四个示例科目
-          </button>
+          还没有科目。知识点必须挂在科目下，先在上方的「科目」带里新增一个。
         </p>
       ) : null}
 
