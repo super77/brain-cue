@@ -162,22 +162,30 @@ jobs:
             exit 0
           fi
 
-          # First push to a branch has no previous commit to compare against.
+          # First push to a branch carries no previous commit, but the branch
+          # still has a base -- the default branch -- so measure the distance
+          # from that instead of giving up. If `main` cannot be resolved the
+          # answer is genuinely unknown, and unknown still means skip.
+          base="$BEFORE"
           if [ -z "$BEFORE" ] || [ "$BEFORE" = "$ZERO" ]; then
-            skip "No previous commit to compare"
-            exit 0
+            base=$(git rev-parse --verify --quiet "origin/main^{commit}" || true)
+            if [ -z "$base" ]; then
+              skip "First push to this branch, and origin/main could not be resolved"
+              exit 0
+            fi
+            echo "first push to this branch: measuring from origin/main ($base)"
           fi
 
           # A diff that cannot be computed is an unknown, not a change.
-          if ! touched=$(git diff --name-only "$BEFORE" "$AFTER" -- supabase/ 2>&1); then
-            skip "Could not diff $BEFORE..$AFTER"
+          if ! touched=$(git diff --name-only "$base" "$AFTER" -- supabase/ 2>&1); then
+            skip "Could not diff $base..$AFTER"
             exit 0
           fi
 
           if [ -n "$touched" ]; then
             echo "Files under supabase/ in this push:"
             echo "$touched"
-            mark "supabase/ changed"
+            run "supabase/ changed"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "reason=supabase/ untouched" >> "$GITHUB_OUTPUT"
