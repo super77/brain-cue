@@ -1,16 +1,8 @@
-const FOOTER_COLUMNS = [
-  {
-    title: 'Workspace',
-    links: ['Subjects', 'Review queue', 'Knowledge base'],
-  },
-  {
-    title: 'Content',
-    links: ['Python', 'IELTS', 'Putonghua', 'Civil service'],
-  },
-  {
-    title: 'Account',
-    links: ['Sign in', 'Sync status', 'Export data'],
-  },
+const FOOTER_LINKS = [
+  { label: 'Subjects', href: '#subjects' },
+  { label: 'Review queue', href: '#review' },
+  { label: 'Knowledge base', href: '#knowledge' },
+  { label: 'Back to top', href: '#top' },
 ];
 
 export default function SiteFooter() {
@@ -29,18 +21,13 @@ export default function SiteFooter() {
           </div>
 
           <nav className="bc-footer__nav" aria-label="Footer">
-            {FOOTER_COLUMNS.map((column) => (
-              <div key={column.title}>
-                <h3>{column.title}</h3>
-                <ul>
-                  {column.links.map((link) => (
-                    <li key={link}>
-                      <a href="#top">{link}</a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
+            <ul>
+              {FOOTER_LINKS.map((link) => (
+                <li key={link.label}>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
           </nav>
         </div>
 
