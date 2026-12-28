@@ -367,7 +367,21 @@ export default function ManageView({ onRequestSignIn }: ManageViewProps) {
   );
 }
 
-/** Turns an unknown throwable into a readable sentence. */
+/**
+ * Turns an unknown throwable into a readable sentence, with a hint for the two
+ * Postgres failures a freshly created project runs into: a table the API roles
+ * were never granted (42501) and a row that belongs to someone else (RLS).
+ */
 function describe(error: unknown): string {
-  return error instanceof Error ? error.message : '未知错误';
+  const message = error instanceof Error ? error.message : '未知错误';
+
+  if (/permission denied for table/i.test(message)) {
+    return `${message} —— 数据库还没把表权限授给登录角色，重跑 supabase/schema.sql 里的 Privileges 段就行。`;
+  }
+
+  if (/row-level security/i.test(message)) {
+    return `${message} —— 这一行不属于当前账号，或者还没登录。`;
+  }
+
+  return message;
 }
