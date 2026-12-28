@@ -421,6 +421,13 @@ What the manager does today:
 - lists every knowledge point of the signed-in account, newest first
 - creates one, edits it, deletes it — one note open in the editor at a time
 
+A note has five editable parts: subject, title, body, **source** and tags. The
+source is the citation — a book and page, an article title, a link — and it is
+optional: the editor hint says so, and a note without one simply leaves that
+line off the card. It is stored in `knowledge_points.source` (`text not null
+default ''`); `schema.sql` adds the column with `add column if not exists`, so an
+existing project upgrades on the next schema run.
+
 The overview reads the same three tables as the manager. There are no fixtures
 and no sample rows anywhere in the repository: what the page shows is what the
 signed-in account has actually written.
