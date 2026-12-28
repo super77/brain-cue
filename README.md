@@ -428,6 +428,15 @@ line off the card. It is stored in `knowledge_points.source` (`text not null
 default ''`); `schema.sql` adds the column with `add column if not exists`, so an
 existing project upgrades on the next schema run.
 
+A subject carries an optional **exam date** (`subjects.exam_date`, a `date`, null
+when nothing is scheduled). When it is set, the overview card leads with the
+countdown — the figure in the subject's own accent colour, the exam date printed
+underneath as `2027/03/15 周一`. The wording follows the distance rather than the
+number: `77 天后考试`, `明天 考试`, `今天 考试`, and for a date in the past
+`27 天前已考完` in grey. No date, no block — the card falls back to title,
+summary and drill count. Both edges are computed against one `today` value
+passed down from `App`, so a page never mixes two days.
+
 The overview reads the same three tables as the manager. There are no fixtures
 and no sample rows anywhere in the repository: what the page shows is what the
 signed-in account has actually written.
