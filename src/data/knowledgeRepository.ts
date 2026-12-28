@@ -9,6 +9,7 @@ interface KnowledgePointRow {
   subject_id: string;
   title: string;
   content: string;
+  source: string | null;
   tags: string[] | null;
   created_at: string;
   updated_at: string;
@@ -19,6 +20,7 @@ export interface KnowledgePointInput {
   subjectId: string;
   title: string;
   content: string;
+  source: string;
   tags: string[];
 }
 
@@ -29,6 +31,7 @@ function toKnowledgePoint(row: KnowledgePointRow): KnowledgePoint {
     subjectId: row.subject_id,
     title: row.title,
     content: row.content,
+    source: row.source ?? '',
     tags: row.tags ?? [],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -61,6 +64,7 @@ export async function createKnowledgePoint(
       subject_id: input.subjectId,
       title: input.title,
       content: input.content,
+      source: input.source,
       tags: input.tags,
     })
     .select('*')
@@ -83,6 +87,7 @@ export async function updateKnowledgePoint(
       subject_id: input.subjectId,
       title: input.title,
       content: input.content,
+      source: input.source,
       tags: input.tags,
     })
     .eq('id', id)

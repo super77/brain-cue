@@ -44,6 +44,8 @@ export interface KnowledgePoint {
   title: string;
   /** Markdown-ish plain text; the editor keeps it framework-free. */
   content: string;
+  /** Where it came from — a book page, an article, a link. Empty is allowed. */
+  source: string;
   tags: string[];
   createdAt: string;
   updatedAt: string;

@@ -27,6 +27,7 @@ create table if not exists public.knowledge_points (
   subject_id  uuid not null references public.subjects (id) on delete cascade,
   title       text not null,
   content     text not null default '',
+  source      text not null default '',
   tags        text[] not null default '{}',
   created_at  timestamptz not null default now(),
   updated_at  timestamptz not null default now()
@@ -59,6 +60,11 @@ alter table public.exercises
 alter table public.exercises
   add column if not exists difficulty smallint not null default 2
     check (difficulty between 1 and 3);
+
+-- Where a note came from: a book page, an article, a link. Empty means the
+-- note was written from memory and has no citation.
+alter table public.knowledge_points
+  add column if not exists source text not null default '';
 
 -- Indexes ------------------------------------------------------------------
 

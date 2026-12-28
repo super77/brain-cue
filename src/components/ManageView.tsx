@@ -178,6 +178,7 @@ export default function ManageView({ onRequestSignIn }: ManageViewProps) {
       subjectId: item.subjectId,
       title: item.title,
       content: item.content,
+      source: item.source,
       tagsText: item.tags.join(', '),
     });
     setNotice(null);
@@ -194,6 +195,7 @@ export default function ManageView({ onRequestSignIn }: ManageViewProps) {
       subjectId: draft.subjectId,
       title: draft.title.trim(),
       content: draft.content.trim(),
+      source: draft.source.trim(),
       tags: parseTags(draft.tagsText),
     };
 

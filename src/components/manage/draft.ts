@@ -8,6 +8,8 @@ export interface KnowledgeDraft {
   subjectId: string;
   title: string;
   content: string;
+  /** Where the note came from; kept as typed, empty is fine. */
+  source: string;
   tagsText: string;
 }
 
@@ -15,6 +17,7 @@ export const EMPTY_DRAFT: KnowledgeDraft = {
   subjectId: '',
   title: '',
   content: '',
+  source: '',
   tagsText: '',
 };
 
