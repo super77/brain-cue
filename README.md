@@ -174,7 +174,7 @@ but only when a run actually needs it.
 | Workflow | File | Trigger | What it does |
 | --- | --- | --- | --- |
 | **CI** | `.github/workflows/ci.yml` | any push except `main` and `deploy/**`, plus pull requests into `main` | `npm ci`, `tsc --noEmit`, `vite build`, then checks `dist/` exists |
-| **Deploy** | `.github/workflows/deploy.yml` | push to `main`, push to a `deploy/**` branch, or manual dispatch from any branch | a conditional `schema` job, then the same build with the Supabase secrets, `configure-pages`, upload, publish |
+| **Deploy** | `.github/workflows/deploy.yml` | push to `main`, push to a `deploy/**` branch, or manual dispatch from any branch | a `schema` check plus a gated `schema-apply`, then the same build with the Supabase secrets, `configure-pages`, upload, publish |
 
 Details that matter:
 
@@ -194,9 +194,15 @@ Details that matter:
 
 ### Schema migrations
 
-The schema is applied by the **Deploy** workflow, in a `schema` job that runs
+The schema is applied by the **Deploy** workflow, in a `schema-apply` job that runs
 before publishing. It runs only when there is something to apply, so an ordinary
 copy or CSS push costs nothing and never touches the database.
+
+Two jobs, not one, because `prod` carries a required-reviewer rule and an
+environment gate holds the entire job: `schema` decides (no environment, so it
+never waits), `schema-apply` migrates (gated, so production DDL waits for a
+click). A push that touches no schema skips `schema-apply` outright and therefore
+never asks anyone to approve a migration that would not have run.
 
 **When it runs**
 
@@ -243,7 +249,7 @@ environments — but then both branches share one database.
 3. `SUPABASE_DB_URL` is a **database password**: it must never become a `VITE_`
    variable and never appear in `src/`.
 
-**What the job does**
+**What the migration job does**
 
 1. Applies `supabase/schema.sql` with
    `psql --single-transaction --set ON_ERROR_STOP=on -f supabase/schema.sql`.
@@ -251,11 +257,18 @@ environments — but then both branches share one database.
    instead of leaving half a schema.
 2. Verifies: fails the job if a table is missing, or if a table has RLS off or no
    policy — that combination would expose rows to anyone holding the public anon
-   key. A table of `table / RLS / policy count` lands in the run summary. The
-   deploy job `needs` this one, so a failed migration does not publish a site that
-   assumes the new columns.
+   key. A table of `table / RLS / policy count` lands in the run summary.
 3. If `SUPABASE_DB_URL` is absent, it logs a warning and exits 0 with "Schema
    skipped" in the summary, so a fork or fresh clone stays green.
+
+**How the publish depends on it**
+
+`deploy` needs `[build, schema, schema-apply]` with `if: always()` plus explicit
+result checks: `success` for `build` and `schema`, and `success` **or** `skipped`
+for `schema-apply`. The `always()` is what lets a skipped migration still publish;
+the result checks restore what `always()` otherwise drops, so a failed build, a
+failed detection, or a failed/rejected migration never publishes a site that
+assumes the new columns.
 
 **Once the migration has landed**, later pushes that do not touch `supabase/` skip
 the job entirely, so a broken connection string cannot lock you out of publishing
