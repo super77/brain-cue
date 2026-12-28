@@ -15,6 +15,14 @@ interface SubjectRow {
   updated_at: string;
 }
 
+/** The editable part of a subject; ids and timestamps are the database's job. */
+export interface SubjectInput {
+  name: string;
+  nameZh: string;
+  summary: string;
+  accent: string;
+}
+
 function toSubject(row: SubjectRow): Subject {
   return {
     id: row.id,
@@ -40,6 +48,67 @@ export async function listSubjects(): Promise<Subject[]> {
   }
 
   return (data as SubjectRow[]).map(toSubject);
+}
+
+export async function createSubject(input: SubjectInput): Promise<Subject> {
+  const userId = await requireUserId();
+
+  const { data, error } = await getSupabaseClient()
+    .from('subjects')
+    .insert({
+      user_id: userId,
+      name: input.name,
+      name_zh: input.nameZh,
+      summary: input.summary,
+      accent: input.accent,
+    })
+    .select('*')
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return toSubject(data as SubjectRow);
+}
+
+export async function updateSubject(
+  id: string,
+  input: SubjectInput,
+): Promise<Subject> {
+  const { data, error } = await getSupabaseClient()
+    .from('subjects')
+    .update({
+      name: input.name,
+      name_zh: input.nameZh,
+      summary: input.summary,
+      accent: input.accent,
+    })
+    .eq('id', id)
+    .select('*')
+    .single();
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return toSubject(data as SubjectRow);
+}
+
+/**
+ * Removes a subject. The foreign keys in `schema.sql` cascade, so every note
+ * and drill filed under it goes in the same statement — the caller has to ask
+ * the user first.
+ */
+export async function deleteSubject(id: string): Promise<void> {
+  const { error } = await getSupabaseClient()
+    .from('subjects')
+    .delete()
+    .eq('id', id);
+
+  if (error) {
+    throw new Error(error.message);
+  }
 }
 
 /**
