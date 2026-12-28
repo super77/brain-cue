@@ -1,7 +1,7 @@
 -- BrainCue schema.
 -- Applied once per Supabase environment: the first run goes through the SQL
--- editor, and afterwards the Schema workflow (.github/workflows/db.yml) keeps
--- `uat` and `prod` in sync with this file.
+-- editor, and afterwards the deploy workflow's `schema` job keeps `uat` and
+-- `prod` in sync whenever a push touches this file.
 -- Every statement is idempotent, so re-running it — by hand or in CI — is safe.
 -- Each table is owned by a single user and protected by Row Level Security,
 -- so the anonymous key shipped in the browser can only touch the caller's rows.

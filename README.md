@@ -68,8 +68,8 @@ steps 3–6 make the same build reachable on GitHub Pages.
    [`supabase/schema.sql`](supabase/schema.sql), and run it. That creates
    `subjects`, `knowledge_points` and `exercises`, their indexes, the
    `updated_at` triggers, and one RLS policy per table. Doing it here the first
-   time is the fastest path; afterwards the **Schema** workflow keeps every
-   environment in sync (see [Schema migrations](#schema-migrations)).
+   time is the fastest path; afterwards the deploy workflow's `schema` job keeps
+   every environment in sync (see [Schema migrations](#schema-migrations)).
 3. Verify rather than trust: **Table Editor** should show RLS enabled for all
    three tables, and **Authentication → Policies** should list three policies,
    each `ALL` with `auth.uid() = user_id`.
@@ -162,15 +162,14 @@ assets resolve against the wrong path.
 
 ## Workflows
 
-Three separate workflows keep verification, publishing and database changes
-apart, so a red build on a feature branch can never reach the live site and a
-copy fix can never run DDL.
+Two separate workflows keep verification and publishing apart, so a red build on
+a feature branch can never reach the live site. The schema travels with the deploy,
+but only when a run actually needs it.
 
 | Workflow | File | Trigger | What it does |
 | --- | --- | --- | --- |
 | **CI** | `.github/workflows/ci.yml` | any push except `main` and `deploy/**`, plus pull requests into `main` | `npm ci`, `tsc --noEmit`, `vite build`, then checks `dist/` exists |
-| **Deploy** | `.github/workflows/deploy.yml` | push to `main`, push to a `deploy/**` branch, or manual dispatch from any branch | same build with the Supabase secrets, `configure-pages`, upload, publish |
-| **Schema** | `.github/workflows/db.yml` | push to `main` that touches `supabase/**`, or manual dispatch with an environment | runs `supabase/schema.sql` through `psql`, then asserts tables, RLS and policies |
+| **Deploy** | `.github/workflows/deploy.yml` | push to `main`, push to a `deploy/**` branch, or manual dispatch from any branch | a conditional `schema` job, then the same build with the Supabase secrets, `configure-pages`, upload, publish |
 
 Details that matter:
 
@@ -190,55 +189,73 @@ Details that matter:
 
 ### Schema migrations
 
-The site deploy deliberately does **not** touch the database. Publishing a
-`deploy/**` preview must not migrate production, a copy fix must not run DDL, and
-a failed migration must not block an unrelated site change. So the schema ships on
-its own workflow.
+The schema is applied by the **Deploy** workflow, in a `schema` job that runs
+before publishing. It runs only when there is something to apply, so an ordinary
+copy or CSS push costs nothing and never touches the database.
 
-**One-time setup per environment**
+**When it runs**
 
-1. Create the GitHub environment: **Settings → Environments → New environment**,
-   name it `uat` (and one more called `prod`). On `prod`, add yourself under
-   **Required reviewers** so production DDL waits for a click.
-2. In each environment, add a secret named **`SUPABASE_DB_URL`**: Supabase →
-   **Project Settings → Database → Connection string → URI**, and replace
+| Situation | Schema step |
+| --- | --- |
+| Push to `main` or `deploy/**` whose commit range touches `supabase/` | runs |
+| Push whose commit range touches nothing under `supabase/` | **skipped** (`changed=false`) |
+| Manual dispatch (**Run workflow**) | runs — asking for a deploy is asking for the schema |
+| First push to a branch (`before` is all zeros, nothing to compare) | runs |
+| `git diff` between `before` and `after` fails | runs, plus a warning annotation |
+
+The comparison is `git diff --name-only "$before" "$after" -- supabase/`, which is
+why the job checks out with `fetch-depth: 0`; a shallow clone cannot see the
+previous commit and would silently skip a needed migration. Silent skips are the
+failure mode to avoid, so every uncertain case resolves to *run*, and running twice
+is harmless because `schema.sql` is idempotent throughout (`create table if not
+exists`, `add column if not exists`, `create index if not exists`, `drop trigger /
+policy if exists` before creating).
+
+**Which database**
+
+`main` targets the GitHub environment `prod`; a `deploy/**` preview targets `uat`.
+An environment that does not exist yet is created on first use, and a
+repository-level secret still resolves, so this works before you set up any
+environments — but then both branches share one database.
+
+**One-time setup**
+
+1. **Settings → Environments**, create `uat` and `prod`. On `prod`, add required
+   reviewers so production DDL waits for a click.
+2. Add a secret named **`SUPABASE_DB_URL`** in each environment: Supabase →
+   **Project Settings → Database → Connection string → URI**, replacing
    `[YOUR-PASSWORD]` with the database password.
-   - GitHub runners are IPv4-only and newer Supabase projects expose the direct
-     host (`db.<ref>.supabase.co`) over IPv6 first, so use the **Session pooler**
-     URI (`...pooler.supabase.com:5432`) if a run fails with a connection timeout.
-     Session mode is a real session, so DDL works; **Transaction pooler**
-     (`:6543`) is not suitable for schema changes.
-3. Keep `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` as repository secrets (or
-   per environment, if `uat` and `prod` are different projects). `SUPABASE_DB_URL`
-   is a **database password** — it must never become a `VITE_` variable and never
-   appear in `src/`.
+   - GitHub runners are IPv4-only, and newer Supabase projects expose the direct
+     host (`db.<ref>.supabase.co`) over IPv6 first. If the run times out, use the
+     **Session pooler** URI (`...pooler.supabase.com:5432`). Session mode is a real
+     session, so DDL works; **Transaction pooler** (`:6543`) is not suitable for
+     schema changes.
+3. `SUPABASE_DB_URL` is a **database password**: it must never become a `VITE_`
+   variable and never appear in `src/`.
 
-**What a run does**
+**What the job does**
 
-1. `psql --version`, so the log records the client.
-2. `psql "$SUPABASE_DB_URL" --single-transaction --set ON_ERROR_STOP=on -f supabase/schema.sql`.
-   Every statement in the file is idempotent (`create table if not exists`,
-   `add column if not exists`, `create index if not exists`, `drop trigger/policy
-   if exists` before creating), so the same file can run on a fresh project and on
-   one created from an older revision. `--single-transaction` means a failure at
-   the third table rolls back the first two instead of leaving half a schema.
-3. A verification query fails the job if any of the three tables is missing, or if
-   a table has RLS off or no policy — that combination would expose rows to anyone
-   holding the anon key. The result table lands in the run summary.
+1. Applies `supabase/schema.sql` with
+   `psql --single-transaction --set ON_ERROR_STOP=on -f supabase/schema.sql`.
+   One transaction means a failure at the third table rolls back the first two
+   instead of leaving half a schema.
+2. Verifies: fails the job if a table is missing, or if a table has RLS off or no
+   policy — that combination would expose rows to anyone holding the public anon
+   key. A table of `table / RLS / policy count` lands in the run summary. The
+   deploy job `needs` this one, so a failed migration does not publish a site that
+   assumes the new columns.
+3. If `SUPABASE_DB_URL` is absent, it logs a warning and exits 0 with "Schema
+   skipped" in the summary, so a fork or fresh clone stays green.
 
-**If `SUPABASE_DB_URL` is absent**, the job logs a warning annotation and exits 0
-with "Schema skipped" in the summary. That keeps a fork or a fresh clone green
-instead of red.
+**Once the migration has landed**, later pushes that do not touch `supabase/` skip
+the job entirely, so a broken connection string cannot lock you out of publishing
+unrelated changes — it only blocks the run that carries the schema change itself.
 
-**Triggering it by hand**: **Actions → Apply schema to Supabase → Run workflow**,
-pick `uat` or `prod`. Use `uat` first — the schema is additive and safe to repeat,
-but a wrong connection string still writes to the wrong project.
-
-**Rollback**: `db.yml` has no down-migration, on purpose. The script only adds
-tables, columns, indexes, triggers and policies; to undo one, write the reverse
-`drop`/`alter` as a **new commit to `supabase/schema.sql`** (never edit history) and
-run the workflow again. For data loss, use Supabase's own backup / PITR rather
-than a workflow.
+**Rollback**: there is no down-migration, on purpose. The script only adds tables,
+columns, indexes, triggers and policies; to undo one, write the reverse
+`drop` / `alter` as a **new commit to `supabase/schema.sql`** (never edit history)
+and let the next deploy apply it. For data loss, use Supabase's own backup / PITR
+rather than a workflow.
 
 ### Deploying a branch
 
@@ -306,7 +323,7 @@ published. Check these six points:
 4. The workflows read keys through `secrets.*` and never `echo`es them. That
    covers three values: `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (public,
    baked into the bundle on purpose) and `SUPABASE_DB_URL` (a database password,
-   used only by `db.yml`, never a `VITE_` variable).
+   used only by the deploy workflow's `schema` job, never a `VITE_` variable).
 5. `dist/` and `node_modules/` are not tracked.
 6. If a key ever reaches a commit: revoke and rotate it in Supabase first, then
    clean history — rewriting history alone is not enough, because clones and
