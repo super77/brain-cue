@@ -54,6 +54,10 @@ create table if not exists public.exercises (
 -- Columns added after the first release.
 -- `create table if not exists` only helps a fresh project, so upgrades for an
 -- existing one live here and stay idempotent.
+--   1. exercises.source      where the drill came from (manual / rule / llm)
+--   2. exercises.difficulty  1 recall, 2 apply, 3 transfer
+--   3. knowledge_points.source  the citation a note was written from
+--   4. subjects.exam_date    the day the exam is sat, null while undecided
 alter table public.exercises
   add column if not exists source text not null default 'manual'
     check (source in ('manual', 'rule', 'llm'));
