@@ -2,9 +2,8 @@ import type { AppView } from '../types';
 
 const NAV_ITEMS = [
   { label: 'Subjects', href: '#subjects' },
-  { label: 'Review queue', href: '#review' },
   { label: 'Knowledge base', href: '#knowledge' },
-  { label: 'About', href: '#about' },
+  { label: 'Review queue', href: '#review' },
 ];
 
 interface SiteHeaderProps {
