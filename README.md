@@ -229,17 +229,26 @@ branch whose schema was already applied is harmless.
 
 **Which database**
 
-`main` targets the GitHub environment `prod`; a `deploy/**` preview targets `uat`.
-An environment that does not exist yet is created on first use, and a
-repository-level secret still resolves, so this works before you set up any
-environments — but then both branches share one database.
+Testing phase: there is one Supabase project, so `schema-apply` always targets the
+GitHub environment **`uat`**, whatever the branch. `prod` is intentionally unused
+right now — it carries a required-reviewer rule, and an environment gate holds the
+whole job, so every run that migrated would also park the publish until someone
+clicked Approve.
+
+When `uat` and `prod` become separate projects, put the per-branch mapping back in
+`deploy.yml`:
+
+```yaml
+environment: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
+```
 
 **One-time setup**
 
-1. **Settings → Environments**, create `uat` and `prod`. On `prod`, add required
-   reviewers so production DDL waits for a click.
-2. Add a secret named **`SUPABASE_DB_URL`** in each environment: Supabase →
-   **Project Settings → Database → Connection string → URI**, replacing
+1. **Settings → Environments**: `uat` needs only the secret below. `prod` stays
+   unused for now; if you re-enable it, keep its required reviewers so production
+   DDL waits for a click.
+2. Add a secret named **`SUPABASE_DB_URL`** in `uat` (and in `prod` if you use it):
+   Supabase → **Project Settings → Database → Connection string → URI**, replacing
    `[YOUR-PASSWORD]` with the database password.
    - GitHub runners are IPv4-only, and newer Supabase projects expose the direct
      host (`db.<ref>.supabase.co`) over IPv6 first. If the run times out, use the
