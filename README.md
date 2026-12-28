@@ -173,8 +173,8 @@ but only when a run actually needs it.
 
 | Workflow | File | Trigger | What it does |
 | --- | --- | --- | --- |
-| **CI** | `.github/workflows/ci.yml` | any push except `main` and `deploy/**`, plus pull requests into `main` | `npm ci`, `tsc --noEmit`, `vite build`, then checks `dist/` exists |
-| **Deploy** | `.github/workflows/deploy.yml` | push to `main`, push to a `deploy/**` branch, or manual dispatch from any branch | a `schema` check plus a gated `schema-apply`, then the same build with the Supabase secrets, `configure-pages`, upload, publish |
+| **CI** | `.github/workflows/ci.yml` | pull requests into `main`, plus manual dispatch | `npm ci`, `tsc --noEmit`, `vite build`, then checks `dist/` exists |
+| **Deploy** | `.github/workflows/deploy.yml` | push to **any** branch (testing phase), or manual dispatch from any branch | a `schema` check plus a gated `schema-apply`, then the same build with the Supabase secrets, `configure-pages`, upload, publish |
 
 Details that matter:
 
@@ -283,20 +283,18 @@ rather than a workflow.
 ### Deploying a branch
 
 A Pages repository holds exactly **one** live site, so publishing a branch means
-that branch's build replaces production until `main` deploys again. Two ways to
-do it, both recorded in the run summary (branch, commit, URL):
+that branch's build replaces the previous one. **During the testing phase every
+push publishes**, so any commit has a URL to open: push a branch, get a build, the
+newest push wins. Each run records branch, commit and URL in its summary.
 
-1. **By branch name** — create a branch starting with `deploy/`
-   (`deploy/hero-tweak`) and push. The workflow builds and publishes it, and logs
-   a warning annotation that this is not `main`.
-2. **By hand, any branch** — **Actions → Deploy to GitHub Pages → Run workflow**,
-   then pick the branch in the *Use workflow from* selector.
+The gate that still applies is the `github-pages` environment's **Deployment
+branches** rule, which allows only `main` by default. Until it is widened
+(**Settings → Environments → github-pages → Deployment branches and tags → All
+branches**), a run from another branch builds fine and then fails at the Deploy
+job with an environment-protection error.
 
-`deploy/**` is deliberately excluded from the CI workflow: the deploy job already
-type checks and builds, so running both would only double the work.
-
-Finish a preview by merging into `main` and pushing, or by dispatching the
-workflow on `main`; either one puts production back.
+Back to `main`-only publishing once testing settles: narrow that environment rule
+to `main` and restore `branches: [main, 'deploy/**']` in `deploy.yml`.
 
 ### Manual redeploy
 
