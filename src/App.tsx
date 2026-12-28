@@ -6,6 +6,7 @@ import KnowledgeBase from './components/KnowledgeBase';
 import ReviewQueue from './components/ReviewQueue';
 import SiteFooter from './components/SiteFooter';
 import ManageView from './components/ManageView';
+import SignInView from './components/SignInView';
 import {
   EXERCISES,
   KNOWLEDGE_POINTS,
@@ -24,9 +25,9 @@ import './components/ReviewQueue.css';
 import './components/SiteFooter.css';
 
 /**
- * Two views share one page: the overview and the knowledge base manager.
- * The switch is local state rather than a router, because the site is a single
- * static document whose overview is anchor-navigated anyway.
+ * Three views share one page: the overview, the account screen and the knowledge
+ * base manager. The switch is local state rather than a router, because the site
+ * is a single static document whose overview is anchor-navigated anyway.
  */
 export default function App() {
   const [view, setView] = useState<AppView>('browse');
@@ -47,8 +48,13 @@ export default function App() {
           <KnowledgeBase items={KNOWLEDGE_POINTS} subjects={SUBJECTS} />
           <ReviewQueue items={dueExercises} subjects={SUBJECTS} />
         </main>
+      ) : view === 'signin' ? (
+        <SignInView
+          onSignedIn={() => setView('manage')}
+          onOpenManager={() => setView('manage')}
+        />
       ) : (
-        <ManageView />
+        <ManageView onRequestSignIn={() => setView('signin')} />
       )}
 
       <SiteFooter />

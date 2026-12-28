@@ -13,7 +13,7 @@ interface SiteHeaderProps {
 
 /**
  * Every section link belongs to the overview, so clicking one first switches
- * back to it; "Manage" swaps in the knowledge base manager instead.
+ * back to it; "Sign in" opens the account screen and "Manage" the manager.
  */
 export default function SiteHeader({ view, onViewChange }: SiteHeaderProps) {
   return (
@@ -60,8 +60,9 @@ export default function SiteHeader({ view, onViewChange }: SiteHeaderProps) {
         <div className="bc-header__actions">
           <a
             className="bc-header__signin"
-            href="#manage"
-            onClick={() => onViewChange('manage')}
+            href="#signin"
+            aria-current={view === 'signin'}
+            onClick={() => onViewChange('signin')}
           >
             Sign in
           </a>

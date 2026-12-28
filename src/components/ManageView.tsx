@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { KnowledgePoint } from '../types';
-import { REQUIRED_ENV_VARS, isSupabaseConfigured } from '../lib/supabase';
+import { isSupabaseConfigured } from '../lib/supabase';
 import {
   readSessionUser,
   signOut,
@@ -22,7 +22,7 @@ import {
 } from '../data/exerciseRepository';
 import { useBrainCueStore } from '../store/useBrainCueStore';
 import type { GeneratedExercise } from '../lib/exerciseGenerator';
-import SignInPanel from './manage/SignInPanel';
+import SetupNotice from './manage/SetupNotice';
 import KnowledgeList from './manage/KnowledgeList';
 import KnowledgeEditor from './manage/KnowledgeEditor';
 import ExerciseDraftPanel from './manage/ExerciseDraftPanel';
@@ -34,7 +34,12 @@ interface Notice {
   text: string;
 }
 
-export default function ManageView() {
+interface ManageViewProps {
+  /** Sends the visitor to the stand-alone sign-in screen. */
+  onRequestSignIn: () => void;
+}
+
+export default function ManageView({ onRequestSignIn }: ManageViewProps) {
   const {
     subjects,
     knowledgePoints,
@@ -293,7 +298,23 @@ export default function ManageView() {
         {!isSupabaseConfigured ? (
           <SetupNotice />
         ) : !user ? (
-          <SignInPanel onSignedIn={() => setNotice(null)} />
+          <section className="bc-manage__gate" aria-label="Sign in required">
+            <span className="bc-eyebrow">Account</span>
+            <h2>先登录，再管理笔记。</h2>
+            <p>
+              登录后只会读到、改到你自己的科目与知识点，别人看不到。登录入口在顶栏的
+              Sign in，也可以从这里直接过去。
+            </p>
+            <div className="bc-manage__form-actions">
+              <button
+                className="bc-btn bc-btn--primary"
+                type="button"
+                onClick={onRequestSignIn}
+              >
+                去登录
+              </button>
+            </div>
+          </section>
         ) : (
           <section className="bc-manage__workspace" aria-label="Knowledge base manager">
             <div className="bc-manage__account">
@@ -343,30 +364,6 @@ export default function ManageView() {
         )}
       </div>
     </main>
-  );
-}
-
-/** Shown when the build carries no Supabase secrets. */
-function SetupNotice() {
-  return (
-    <section className="bc-manage__setup" aria-label="Supabase setup required">
-      <h2>这个构建里没有 Supabase 配置</h2>
-      <p>
-        编辑功能需要一个已建表的 Supabase 项目，并在构建时注入下面两个变量。
-        展示页用的是本地示例数据，不受影响。
-      </p>
-      <ul>
-        {REQUIRED_ENV_VARS.map((name) => (
-          <li key={name}>
-            <code>{name}</code>
-          </li>
-        ))}
-      </ul>
-      <p className="bc-manage__setup-note">
-        步骤见仓库 README 的 Setup checklist：先跑 <code>supabase/schema.sql</code>，
-        再把这两个值加到 GitHub 仓库的 Actions secrets 或本地 <code>.env.local</code>。
-      </p>
-    </section>
   );
 }
 
