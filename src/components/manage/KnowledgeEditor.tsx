@@ -107,6 +107,23 @@ export default function KnowledgeEditor({
         </div>
 
         <div className="bc-field">
+          <label className="bc-field__label" htmlFor="bc-source">
+            出处
+          </label>
+          <input
+            id="bc-source"
+            className="bc-input"
+            type="text"
+            placeholder="教材第 42 页 · 某篇文章标题 · 链接"
+            value={draft.source}
+            onChange={(event) => patch({ source: event.target.value })}
+          />
+          <span className="bc-field__hint">
+            下次回来看时能顺着它找回原文。可留空。
+          </span>
+        </div>
+
+        <div className="bc-field">
           <label className="bc-field__label" htmlFor="bc-tags">
             标签
           </label>
