@@ -126,16 +126,31 @@ export default function SubjectStrip({
             </label>
           </div>
 
-          <label className="bc-field">
-            <span className="bc-field__label">摘要</span>
-            <input
-              className="bc-input"
-              type="text"
-              placeholder="一句话说明这个科目装什么内容"
-              value={draft.summary}
-              onChange={(event) => patch({ summary: event.target.value })}
-            />
-          </label>
+          <div className="bc-subjects__row">
+            <label className="bc-field">
+              <span className="bc-field__label">摘要</span>
+              <input
+                className="bc-input"
+                type="text"
+                placeholder="一句话说明这个科目装什么内容"
+                value={draft.summary}
+                onChange={(event) => patch({ summary: event.target.value })}
+              />
+            </label>
+
+            <label className="bc-field">
+              <span className="bc-field__label">考试日期</span>
+              <input
+                className="bc-input"
+                type="date"
+                value={draft.examDate}
+                onChange={(event) => patch({ examDate: event.target.value })}
+              />
+              <span className="bc-field__hint">
+                留空表示还没定；定了卡片上才显示倒计时。
+              </span>
+            </label>
+          </div>
 
           <div className="bc-field">
             <span className="bc-field__label">强调色</span>
