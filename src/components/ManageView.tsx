@@ -500,6 +500,12 @@ function describe(error: unknown): string {
     return `${message} —— 数据库还没把表权限授给登录角色，重跑 supabase/schema.sql 里的 Privileges 段就行。`;
   }
 
+  // 42703 from Postgres, PGRST204 from PostgREST's schema cache: the column the
+  // form writes is not in the database yet, which means the schema never ran.
+  if (/column .* does not exist/i.test(message) || /could not find the .* column/i.test(message)) {
+    return `${message} —— 数据库缺这一列。把 supabase/schema.sql 跑一遍：SQL Editor 里直接执行，或者给 uat 环境补上 SUPABASE_DB_URL 后手动运行部署工作流。`;
+  }
+
   if (/row-level security/i.test(message)) {
     return `${message} —— 这一行不属于当前账号，或者还没登录。`;
   }
