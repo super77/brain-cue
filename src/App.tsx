@@ -4,7 +4,6 @@ import Hero from './components/Hero';
 import SubjectGrid from './components/SubjectGrid';
 import KnowledgeBase from './components/KnowledgeBase';
 import ReviewQueue from './components/ReviewQueue';
-import CtaBanner from './components/CtaBanner';
 import SiteFooter from './components/SiteFooter';
 import ManageView from './components/ManageView';
 import {
@@ -22,7 +21,6 @@ import './components/Hero.css';
 import './components/SubjectGrid.css';
 import './components/KnowledgeBase.css';
 import './components/ReviewQueue.css';
-import './components/CtaBanner.css';
 import './components/SiteFooter.css';
 
 /**
@@ -48,7 +46,6 @@ export default function App() {
           <SubjectGrid subjects={SUBJECTS} countsBySubject={countsBySubject} />
           <KnowledgeBase items={KNOWLEDGE_POINTS} subjects={SUBJECTS} />
           <ReviewQueue items={dueExercises} subjects={SUBJECTS} />
-          <CtaBanner />
         </main>
       ) : (
         <ManageView />
