@@ -1,9 +1,9 @@
 name: CI
 
-# Runs on every branch and pull request; only `main` deploys.
+# Pull requests only: every push already runs the same type check and build inside
+# the deploy workflow (which publishes on every branch during the testing phase),
+# so a push-triggered CI here would do the work twice.
 on:
-  push:
-    branches-ignore: [main, 'deploy/**']
   pull_request:
     branches: [main]
   workflow_dispatch:

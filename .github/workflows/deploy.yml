@@ -2,11 +2,16 @@
 
 on:
   push:
-    # `main` is production. A branch under `deploy/` publishes on purpose, which
-    # is how a feature branch gets a live preview without merging first.
+    # Testing phase: every branch publishes, so any commit has a live URL to look
+    # at. `branches: ['**']` rather than a bare `push` so tag pushes stay quiet.
+    #
+    # One Pages site means the newest push wins: whatever published last is what
+    # visitors see. The github-pages environment's own branch policy is the hard
+    # gate -- it allows `main` only by default, so widen it to all branches
+    # (Settings -> Environments -> github-pages -> Deployment branches) or runs
+    # from other branches fail at the Deploy job.
     branches:
-      - main
-      - 'deploy/**'
+      - '**'
   # Manual runs can start from any branch: pick it in the "Use workflow from"
   # selector. Handy when only a secret changed.
   workflow_dispatch:
