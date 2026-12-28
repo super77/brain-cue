@@ -395,10 +395,20 @@ is signed in, shows a one-line prompt that sends you back there.
 
 What the manager does today:
 
+- lists every subject of the signed-in account in a strip above the notes, with
+  the number of notes filed under each
+- creates, renames, re-colours and deletes a subject — one subject open in a form
+  at a time, next to the chips
 - lists every knowledge point of the signed-in account, newest first
 - creates one, edits it, deletes it — one note open in the editor at a time
 - writes the four starter subjects on demand, because a knowledge point must
   belong to a subject and the table starts empty
+
+Deleting a subject is the one destructive action in the app: `subject_id` in
+`schema.sql` is `on delete cascade`, so the prompt names the notes and drills
+that go with it before anything is sent. The store drops the same rows locally
+(`removeSubject`), so the note list and the subject dropdown never point at a
+row that no longer exists.
 
 How the first run goes:
 
@@ -406,7 +416,7 @@ How the first run goes:
 2. Build or run with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` set.
 3. Open **Sign in → 第一次用？创建账号**, confirm the email, then sign in — the
    manager opens by itself once the session is live.
-4. Press **写入四个示例科目**, then write the first note.
+4. Press **写入四个示例科目** (or **新增科目** in the strip), then write the first note.
 
 Two things worth knowing:
 
