@@ -71,9 +71,161 @@ jobs:
         with:
           path: ./dist
 
+  # The schema rides along with the deploy, but only when this run actually
+  # shipped a change under supabase/. A copy fix must not run DDL, and a preview
+  # branch must not migrate production; the target environment follows the branch.
+  schema:
+    name: Schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    # main is production; any deploy/** preview migrates uat instead. If an
+    # environment does not exist yet, GitHub creates it on first use and a
+    # repository-level SUPABASE_DB_URL still resolves.
+    environment: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
+
+    env:
+      TARGET: ${{ github.ref_name == 'main' && 'prod' || 'uat' }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # Full history, because change detection compares before..after and a
+          # shallow clone cannot see the previous commit.
+          fetch-depth: 0
+
+      - name: Decide whether the schema changed
+        id: detect
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          ZERO=0000000000000000000000000000000000000000
+
+          mark() {
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "reason=$1" >> "$GITHUB_OUTPUT"
+            echo "schema step: run ($1)"
+          }
+
+          # A manual run is an explicit request, so it always migrates.
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            mark "manual run"
+            exit 0
+          fi
+
+          # First push to a branch has no previous commit to compare against.
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "$ZERO" ]; then
+            mark "no previous commit to compare"
+            exit 0
+          fi
+
+          # Failing to compare must not silently skip a needed migration.
+          if ! touched=$(git diff --name-only "$BEFORE" "$AFTER" -- supabase/ 2>&1); then
+            echo "::warning title=Change detection failed::Could not diff $BEFORE..$AFTER, so the schema step runs anyway."
+            mark "diff unavailable"
+            exit 0
+          fi
+
+          if [ -n "$touched" ]; then
+            echo "Files under supabase/ in this push:"
+            echo "$touched"
+            mark "supabase/ changed"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "reason=supabase/ untouched" >> "$GITHUB_OUTPUT"
+            echo "schema step: skip (supabase/ untouched)"
+          fi
+
+      - name: Apply schema
+        if: steps.detect.outputs.changed == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "::warning title=Schema skipped::No SUPABASE_DB_URL in the '$TARGET' environment, so nothing was migrated."
+            {
+              echo "### Schema skipped"
+              echo ""
+              echo "Environment \`$TARGET\` has no \`SUPABASE_DB_URL\` secret; the site was still published."
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          # schema.sql is idempotent throughout, and a single transaction keeps a
+          # mid-file failure from leaving half a schema behind.
+          psql "$SUPABASE_DB_URL" \
+            --single-transaction \
+            --set ON_ERROR_STOP=on \
+            --file supabase/schema.sql
+
+      - name: Verify tables, RLS and policies
+        if: steps.detect.outputs.changed == 'true'
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            exit 0
+          fi
+
+          q() { psql "$SUPABASE_DB_URL" --set ON_ERROR_STOP=on -tA -c "$1"; }
+
+          missing=$(q "
+            select coalesce(string_agg(t, ', '), '')
+              from (values ('subjects'), ('knowledge_points'), ('exercises')) as v(t)
+             where not exists (
+               select 1 from pg_class c
+                where c.relnamespace = 'public'::regnamespace
+                  and c.relkind = 'r'
+                  and c.relname = v.t)")
+
+          if [ -n "$missing" ]; then
+            echo "::error title=Schema incomplete::Missing tables: $missing"
+            exit 1
+          fi
+
+          # RLS off, or on with no policy, would expose rows to the public anon key.
+          weak=$(q "
+            select coalesce(string_agg(c.relname, ', '), '')
+              from pg_class c
+             where c.relnamespace = 'public'::regnamespace
+               and c.relkind = 'r'
+               and c.relname in ('subjects', 'knowledge_points', 'exercises')
+               and (c.relrowsecurity = false
+                 or not exists (
+                   select 1 from pg_policies p
+                    where p.schemaname = 'public'
+                      and p.tablename = c.relname))")
+
+          if [ -n "$weak" ]; then
+            echo "::error title=RLS gap::No RLS or no policy on: $weak"
+            exit 1
+          fi
+
+          {
+            echo "### Schema applied to \`$TARGET\`"
+            echo ""
+            echo "| Table | RLS | Policies |"
+            echo "| --- | --- | --- |"
+            q "
+              select '| ' || c.relname
+                  || ' | ' || c.relrowsecurity
+                  || ' | ' || (select count(*) from pg_policies p
+                                where p.schemaname = 'public'
+                                  and p.tablename = c.relname)
+                  || ' |'
+                from pg_class c
+               where c.relnamespace = 'public'::regnamespace
+                 and c.relkind = 'r'
+                 and c.relname in ('subjects', 'knowledge_points', 'exercises')
+               order by c.relname"
+          } >> "$GITHUB_STEP_SUMMARY"
+
   deploy:
     name: Deploy
-    needs: build
+    needs: [build, schema]
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
