@@ -104,19 +104,21 @@
   .bc-header__nav {
     display: none;
   }
+
+  /* The nav is gone from here down, so this is the only way into the account
+     screen: keep it, and let the compact button below make room for it. */
+  .bc-header__signin {
+    font-size: 13px;
+  }
 }
 
 @media (max-width: 600px) {
   .bc-header__inner {
     height: 64px;
-    gap: 16px;
+    gap: 12px;
   }
 
-  .bc-header__signin {
-    display: none;
-  }
-
-  /* Brand + button + gutters overflowed 390px before this. */
+  /* Brand + Sign in + button overflowed 390px before this. */
   .bc-header__actions .bc-btn {
     padding: 10px 14px;
     font-size: 13px;
