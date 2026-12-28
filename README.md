@@ -145,6 +145,11 @@ the RLS check in Step 1 matters.
 Do not pick "Deploy from a branch": the site is built by the workflow, not
 committed as static files.
 
+`actions/configure-pages` is called with `enablement: true`, so a first run can
+create the Pages site itself. If that step fails with a permission error, set the
+publishing source here by hand and re-run — the workflow cannot grant itself repo
+admin rights.
+
 ## Step 6 — Verify the first deploy
 
 1. Push to `main`, or run the workflow manually from
