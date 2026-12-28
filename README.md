@@ -73,7 +73,24 @@ steps 3–6 make the same build reachable on GitHub Pages.
 3. Verify rather than trust: **Table Editor** should show RLS enabled for all
    three tables, and **Authentication → Policies** should list three policies,
    each `ALL` with `auth.uid() = user_id`.
-4. Copy two values from **Project Settings → API**: the project URL and the
+4. Check the privileges the end of the script hands out, because RLS alone does
+   not open the door. In the SQL editor:
+
+   ```sql
+   select grantee, table_name, string_agg(privilege_type, ', ' order by privilege_type)
+     from information_schema.role_table_grants
+    where table_schema = 'public'
+      and table_name in ('subjects', 'knowledge_points', 'exercises')
+      and grantee in ('anon', 'authenticated')
+    group by grantee, table_name
+    order by table_name, grantee;
+   ```
+
+   `authenticated` needs `DELETE, INSERT, SELECT, UPDATE`; `anon` needs `SELECT`.
+   Without them PostgREST fails with `permission denied for table exercises`
+   (SQLSTATE 42501) — which is a *grant* problem, not an RLS one, so no policy
+   change will fix it.
+5. Copy two values from **Project Settings → API**: the project URL and the
    `anon` (public) key. The `service_role` key is **never** used by this app.
 
 The script is safe to run again on a project created from an earlier version:
