@@ -134,6 +134,18 @@ button {
   font-size: 17px;
 }
 
+/* Stands in for a list that has nothing to show yet. */
+.bc-section__hint {
+  max-width: 60ch;
+  margin-top: 28px;
+  padding: 24px;
+  color: var(--bc-text-muted);
+  font-size: 15px;
+  background-color: #ffffff;
+  border: 1px solid var(--bc-line);
+  border-radius: var(--bc-radius-md);
+}
+
 /* Buttons ------------------------------------------------------------------ */
 
 .bc-btn {

@@ -3,6 +3,8 @@ import type { Exercise, ReviewStatus, Subject } from '../types';
 interface ReviewQueueProps {
   items: Exercise[];
   subjects: Subject[];
+  /** Shown instead of the list when there is nothing due. */
+  hint: string;
 }
 
 const STATUS_LABEL: Record<ReviewStatus, string> = {
@@ -24,7 +26,7 @@ function formatDue(dueAt: string | null): string {
   });
 }
 
-export default function ReviewQueue({ items, subjects }: ReviewQueueProps) {
+export default function ReviewQueue({ items, subjects, hint }: ReviewQueueProps) {
   return (
     <section
       className="bc-section bc-review"
@@ -41,32 +43,36 @@ export default function ReviewQueue({ items, subjects }: ReviewQueueProps) {
           </div>
         </div>
 
-        <ul className="bc-review__list">
-          {items.map((item) => {
-            const subject = subjects.find((s) => s.id === item.subjectId);
-            return (
-              <li key={item.id}>
-                <div className="bc-review__row">
-                  <span className="bc-review__kind">{item.kind}</span>
+        {items.length === 0 ? (
+          <p className="bc-section__hint">{hint}</p>
+        ) : (
+          <ul className="bc-review__list">
+            {items.map((item) => {
+              const subject = subjects.find((s) => s.id === item.subjectId);
+              return (
+                <li key={item.id}>
+                  <div className="bc-review__row">
+                    <span className="bc-review__kind">{item.kind}</span>
 
-                  <span className="bc-review__body">
-                    <span className="bc-review__question">{item.question}</span>
-                    <span className="bc-review__meta">
-                      {subject?.name ?? 'Unfiled'} ·{' '}
-                      {subject?.nameZh ?? '—'} · due {formatDue(item.dueAt)}
+                    <span className="bc-review__body">
+                      <span className="bc-review__question">{item.question}</span>
+                      <span className="bc-review__meta">
+                        {subject?.name ?? 'Unfiled'} ·{' '}
+                        {subject?.nameZh ?? '—'} · due {formatDue(item.dueAt)}
+                      </span>
                     </span>
-                  </span>
 
-                  <span
-                    className={`bc-review__status bc-review__status--${item.status}`}
-                  >
-                    {STATUS_LABEL[item.status]}
-                  </span>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+                    <span
+                      className={`bc-review__status bc-review__status--${item.status}`}
+                    >
+                      {STATUS_LABEL[item.status]}
+                    </span>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
     </section>
   );

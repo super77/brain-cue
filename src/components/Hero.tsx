@@ -1,12 +1,21 @@
 import type { Exercise } from '../types';
-import { SUBJECTS } from '../data/demoContent';
 
 interface HeroProps {
   /** Items due today, already sorted by the page. */
   dueToday: Exercise[];
+  subjectCount: number;
+  /** False while nobody is signed in, so the figures read as "not known yet". */
+  countsKnown: boolean;
 }
 
-export default function Hero({ dueToday }: HeroProps) {
+export default function Hero({
+  dueToday,
+  subjectCount,
+  countsKnown,
+}: HeroProps) {
+  const figure = (value: number) =>
+    countsKnown ? String(value).padStart(2, '0') : '—';
+
   return (
     <section className="bc-hero" aria-labelledby="hero-title">
       <div className="bc-hero__wash" aria-hidden="true" />
@@ -38,11 +47,11 @@ export default function Hero({ dueToday }: HeroProps) {
         <dl className="bc-hero__meta">
           <div>
             <dt>Subjects</dt>
-            <dd>{String(SUBJECTS.length).padStart(2, '0')}</dd>
+            <dd>{figure(subjectCount)}</dd>
           </div>
           <div>
             <dt>Due today</dt>
-            <dd>{String(dueToday.length).padStart(2, '0')}</dd>
+            <dd>{figure(dueToday.length)}</dd>
           </div>
         </dl>
       </div>
