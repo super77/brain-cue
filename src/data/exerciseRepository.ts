@@ -63,6 +63,20 @@ function todayIso(): string {
   return local.toISOString().slice(0, 10);
 }
 
+/** Every drill of the signed-in account, earliest due date first. */
+export async function listExercises(): Promise<Exercise[]> {
+  const { data, error } = await getSupabaseClient()
+    .from('exercises')
+    .select('*')
+    .order('due_at', { ascending: true, nullsFirst: false });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return (data as ExerciseRow[]).map(toExercise);
+}
+
 /** Drills attached to one note, newest first. */
 export async function listExercisesForKnowledgePoint(
   knowledgePointId: string,
